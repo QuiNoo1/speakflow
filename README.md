@@ -23,5 +23,7 @@ npm run dev
 
 Mở [http://localhost:3000](http://localhost:3000) trên trình duyệt (khuyến nghị Chrome/Edge để sử dụng đầy đủ Web Speech API nhận diện giọng nói).
 
-## Cấu hình nâng cao (Tùy chọn)
-Sao chép `.env.example` thành `.env.local` để kích hoạt Gemini AI trực tiếp và lưu trữ PostgreSQL/Storage trên Supabase (schema sẵn có trong `supabase/schema.sql`). Nếu không điền API key, ứng dụng vẫn chạy đầy đủ nhờ AI Phonetic Engine & bộ kịch bản hội thoại tích hợp sẵn.
+## Kích hoạt AI Nghe trực tiếp giọng nói (Gemini Multimodal Audio — Tùy chọn)
+Sao chép `.env.example` thành `.env.local` (hoặc thêm vào **Vercel → Settings → Environment Variables**) biến `GEMINI_API_KEY` lấy miễn phí tại [Google AI Studio](https://aistudio.google.com/apikey):
+- Khi có `GEMINI_API_KEY`: file ghi âm `.webm`/`.mp4` của bạn sẽ được gửi thẳng lên **Gemini 2.5 Flash Multimodal** để AI nghe trực tiếp ngữ điệu, trọng âm, âm cuối từng từ và hiển thị badge **`🎙️ Gemini Audio AI (Nghe trực tiếp)`**.
+- Khi chưa có key: ứng dụng vẫn chạy đầy đủ miễn phí nhờ Web Speech API + Local Phonetic Engine & bộ kịch bản hội thoại tích hợp sẵn.

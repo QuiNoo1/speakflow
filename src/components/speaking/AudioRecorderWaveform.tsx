@@ -30,6 +30,8 @@ interface AudioRecorderWaveformProps {
     transcript: string;
     durationSeconds: number;
     audioUrl: string | null;
+    audioBase64?: string | null;
+    audioMimeType?: string | null;
   }) => void;
 }
 
@@ -47,6 +49,8 @@ export function AudioRecorderWaveform({
   const [transcript, setTranscript] = useState<string>("");
   const [interimText, setInterimText] = useState<string>("");
   const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
+  const [recordedAudioBase64, setRecordedAudioBase64] = useState<string | null>(null);
+  const [recordedMimeType, setRecordedMimeType] = useState<string | null>(null);
   const [micWarning, setMicWarning] = useState<string | null>(null);
   const [isSimulatingWave, setIsSimulatingWave] = useState<boolean>(false);
 
@@ -69,6 +73,8 @@ export function AudioRecorderWaveform({
     setTranscript("");
     setInterimText("");
     setRecordedAudioUrl(null);
+    setRecordedAudioBase64(null);
+    setRecordedMimeType(null);
     setMicWarning(null);
     setIsSimulatingWave(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -205,6 +211,8 @@ export function AudioRecorderWaveform({
     setTranscript("");
     setInterimText("");
     setRecordedAudioUrl(null);
+    setRecordedAudioBase64(null);
+    setRecordedMimeType(null);
     setElapsedSeconds(0);
     setCountdown(speakSeconds);
     setPhase("recording");
@@ -236,9 +244,23 @@ export function AudioRecorderWaveform({
         };
         recorder.onstop = async () => {
           if (chunksRef.current.length > 0) {
-            const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+            const mime = recorder.mimeType || "audio/webm";
+            const blob = new Blob(chunksRef.current, { type: mime });
             const saved = await saveRecordingBlob(blob, exerciseId);
             setRecordedAudioUrl(saved.localUrl);
+            setRecordedMimeType(mime.split(";")[0] || "audio/webm");
+
+            // Convert recorded audio blob to base64 (capped at 4MB) for Gemini Multimodal Audio grading
+            if (blob.size <= 4 * 1024 * 1024) {
+              const reader = new FileReader();
+              reader.onloadend = () => {
+                if (typeof reader.result === "string") {
+                  const base64 = reader.result.split(",")[1] || null;
+                  setRecordedAudioBase64(base64);
+                }
+              };
+              reader.readAsDataURL(blob);
+            }
           }
         };
         recorder.start();
@@ -332,11 +354,13 @@ export function AudioRecorderWaveform({
 
   const handleSubmitAssessment = () => {
     const finalSpoken = (transcript || interimText).trim();
-    if (!finalSpoken) return;
+    if (!finalSpoken && !recordedAudioBase64) return;
     onCompleteRecording({
       transcript: finalSpoken,
       durationSeconds: Math.max(3, elapsedSeconds || 12),
       audioUrl: recordedAudioUrl,
+      audioBase64: recordedAudioBase64,
+      audioMimeType: recordedMimeType,
     });
   };
 
@@ -515,11 +539,15 @@ export function AudioRecorderWaveform({
                 size="lg"
                 variant="secondary"
                 onClick={handleSubmitAssessment}
-                disabled={isEvaluating || !transcript.trim()}
+                disabled={isEvaluating || (!transcript.trim() && !recordedAudioBase64)}
                 className="rounded-full px-7"
               >
                 <Sparkles className="h-4.5 w-4.5" />
-                {isEvaluating ? "AI đang phân tích..." : "Chấm điểm phát âm AI"}
+                {isEvaluating
+                  ? "AI đang nghe & phân tích..."
+                  : recordedAudioBase64
+                  ? "Chấm phát âm AI (Gửi file âm thanh)"
+                  : "Chấm điểm phát âm AI"}
               </Button>
             </div>
           </div>

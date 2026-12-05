@@ -33,7 +33,7 @@ export interface PronunciationAssessmentResult {
   words: WordAssessment[];
   summaryFeedback: string;
   polishedSuggestions: PolishedOption[];
-  source: "gemini" | "local-engine";
+  source: "gemini-audio" | "gemini" | "local-engine";
 }
 
 export interface SpeakingExercise {

@@ -73,10 +73,25 @@ export function PronunciationResultPanel({
               </CardTitle>
               <CardDescription className="mt-0.5">{result.summaryFeedback}</CardDescription>
             </div>
-            <Badge variant={result.source === "gemini" ? "success" : "default"}>
-              {result.source === "gemini" ? "Gemini AI Live" : "AI Phonetic Engine"}
+            <Badge
+              variant={
+                result.source === "gemini-audio" || result.source === "gemini"
+                  ? "success"
+                  : "default"
+              }
+            >
+              {result.source === "gemini-audio"
+                ? "🎙️ Gemini Audio AI (Nghe trực tiếp)"
+                : result.source === "gemini"
+                ? "✨ Gemini AI Live"
+                : "⚡ AI Phonetic Engine"}
             </Badge>
           </div>
+          {result.source === "gemini-audio" && result.transcript && (
+            <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-1.5">
+              <strong>AI nghe được từ file ghi âm:</strong> &ldquo;{result.transcript}&rdquo;
+            </p>
+          )}
         </CardHeader>
 
         <CardContent className="p-5 sm:p-6 space-y-6">

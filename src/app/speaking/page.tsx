@@ -24,6 +24,7 @@ export default function SpeakingPage() {
   const [showSampleText, setShowSampleText] = useState<boolean>(true);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
   const [result, setResult] = useState<PronunciationAssessmentResult | null>(null);
+  const [evalError, setEvalError] = useState<string | null>(null);
   const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
 
   const exercise =
@@ -32,6 +33,7 @@ export default function SpeakingPage() {
   const handleSelectExercise = (id: string) => {
     setSelectedId(id);
     setResult(null);
+    setEvalError(null);
     setRecordedAudioUrl(null);
   };
 
@@ -39,8 +41,11 @@ export default function SpeakingPage() {
     transcript: string;
     durationSeconds: number;
     audioUrl: string | null;
+    audioBase64?: string | null;
+    audioMimeType?: string | null;
   }) => {
     setIsEvaluating(true);
+    setEvalError(null);
     setRecordedAudioUrl(payload.audioUrl);
 
     try {
@@ -52,12 +57,18 @@ export default function SpeakingPage() {
           transcript: payload.transcript,
           durationSeconds: payload.durationSeconds,
           mode: exercise.type === "read_aloud" ? "scripted" : "auto",
+          audioBase64: payload.audioBase64 || null,
+          audioMimeType: payload.audioMimeType || null,
         }),
       });
+      const data = await response.json();
       if (response.ok) {
-        const data: PronunciationAssessmentResult = await response.json();
-        setResult(data);
+        setResult(data as PronunciationAssessmentResult);
+      } else {
+        setEvalError(data?.error || "Không thể chấm phát âm lúc này.");
       }
+    } catch {
+      setEvalError("Lỗi kết nối tới máy chủ chấm phát âm.");
     } finally {
       setIsEvaluating(false);
     }
@@ -245,6 +256,12 @@ export default function SpeakingPage() {
             isEvaluating={isEvaluating}
             onCompleteRecording={handleEvaluate}
           />
+
+          {evalError && (
+            <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-700 dark:text-rose-300">
+              ⚠️ {evalError}
+            </div>
+          )}
 
           {result ? (
             <PronunciationResultPanel
