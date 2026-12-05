@@ -440,13 +440,13 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <Badge variant="secondary" className="mb-2">
-                    4 bài Part 2–4
+                    40 Track Audio thật + 4 bài AI
                   </Badge>
                   <h3 className="font-bold text-base group-hover:text-sky-600 transition-colors">
                     Luyện Nghe chủ động
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Shadowing &amp; Dictation đa giọng đọc, tốc độ 0.75x–1.25x, lặp A-B &amp; Quiz.
+                    40 file MP3 TOEIC Starter Unit 1–10 giọng bản xứ, lặp A-B theo giây &amp; Shadowing/Dictation.
                   </p>
                 </div>
               </CardContent>

@@ -26,6 +26,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AccentFlag } from "@/components/ui/AccentFlag";
+import { ToeicStarterAudioStudio } from "@/components/listening/ToeicStarterAudioStudio";
 import { LISTENING_LESSONS } from "@/lib/mock-data";
 import { useLearnerStore } from "@/lib/learner-store";
 import {
@@ -41,6 +42,9 @@ const SPEEDS = [0.75, 0.9, 1.0, 1.15, 1.25];
 
 export default function ListeningPage() {
   const { recordPracticeActivity } = useLearnerStore();
+  const [activeStudio, setActiveStudio] = useState<"starter-audio" | "ai-lessons">(
+    "starter-audio"
+  );
   const [selectedLessonId, setSelectedLessonId] = useState<string>(LISTENING_LESSONS[0].id);
   const [partFilter, setPartFilter] = useState<"all" | 2 | 3 | 4>("all");
 
@@ -349,46 +353,86 @@ export default function ListeningPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-            <Badge variant="default">{lesson.toeicTag}</Badge>
-            <Badge variant="success">{lesson.level}</Badge>
-            <Badge variant="secondary">{LISTENING_LESSONS.length} bài luyện Part 2–4</Badge>
+            <Badge variant="success">40 Track Audio thật (Unit 1–10)</Badge>
+            <Badge variant="default">Shadowing &amp; Dictation Part 2–4</Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Luyện Nghe chủ động (Shadowing &amp; Dictation)
+            Luyện Nghe TOEIC chủ động (Audio bản xứ &amp; Shadowing)
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {lesson.title} — {lesson.vietnameseTitle}
+            {activeStudio === "starter-audio"
+              ? "Thư viện 40 file nghe chuẩn TOEIC New Format Starter (Unit 1–10) kèm lặp A–B theo giây và sổ ghi chú."
+              : `${lesson.title} — ${lesson.vietnameseTitle}`}
           </p>
         </div>
 
-        {/* Mode Tabs */}
-        <div className="inline-flex rounded-2xl bg-muted p-1 self-start">
+        {/* Top-Level Studio Switcher */}
+        <div className="inline-flex flex-wrap rounded-2xl bg-muted p-1 self-start gap-1">
           <button
             type="button"
-            onClick={() => setMode("shadowing")}
+            onClick={() => {
+              stopSpeaking();
+              setIsPlaying(false);
+              isPlayingRef.current = false;
+              setActiveStudio("starter-audio");
+            }}
             className={cn(
               "min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap",
-              mode === "shadowing"
+              activeStudio === "starter-audio"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            Shadowing (Nhại giọng)
+            Audio thật TOEIC Starter (40 Track)
           </button>
           <button
             type="button"
-            onClick={() => setMode("dictation")}
+            onClick={() => setActiveStudio("ai-lessons")}
             className={cn(
               "min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap",
-              mode === "dictation"
+              activeStudio === "ai-lessons"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            Dictation (Chép chính tả)
+            Shadowing &amp; Dictation AI ({LISTENING_LESSONS.length} bài)
           </button>
         </div>
       </div>
+
+      {activeStudio === "starter-audio" ? (
+        <ToeicStarterAudioStudio />
+      ) : (
+        <div className="space-y-6">
+          {/* Sub-mode Tabs for AI Lessons */}
+          <div className="flex justify-end">
+            <div className="inline-flex rounded-2xl bg-muted p-1">
+              <button
+                type="button"
+                onClick={() => setMode("shadowing")}
+                className={cn(
+                  "min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap",
+                  mode === "shadowing"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Shadowing (Nhại giọng)
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("dictation")}
+                className={cn(
+                  "min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap",
+                  mode === "dictation"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Dictation (Chép chính tả)
+              </button>
+            </div>
+          </div>
 
       {/* Lesson Selector Library */}
       <div className="space-y-3">
@@ -768,6 +812,8 @@ export default function ListeningPage() {
           </Card>
         </div>
       </div>
+        </div>
+      )}
     </div>
   );
 }

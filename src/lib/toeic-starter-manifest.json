@@ -1,0 +1,402 @@
+[
+    {
+        "id":  "u01-p1",
+        "unit":  1,
+        "part":  1,
+        "trackNumber":  1,
+        "sourceFile":  "01 Track 1.wma",
+        "audioUrl":  "/audio/toeic-starter/u01-p1.mp3",
+        "durationSec":  176,
+        "sizeKb":  1029.8
+    },
+    {
+        "id":  "u01-p2",
+        "unit":  1,
+        "part":  2,
+        "trackNumber":  2,
+        "sourceFile":  "02 Track 2.wma",
+        "audioUrl":  "/audio/toeic-starter/u01-p2.mp3",
+        "durationSec":  119,
+        "sizeKb":  700.1
+    },
+    {
+        "id":  "u01-p3",
+        "unit":  1,
+        "part":  3,
+        "trackNumber":  3,
+        "sourceFile":  "03 Track 3.wma",
+        "audioUrl":  "/audio/toeic-starter/u01-p3.mp3",
+        "durationSec":  150,
+        "sizeKb":  882.2
+    },
+    {
+        "id":  "u01-p4",
+        "unit":  1,
+        "part":  4,
+        "trackNumber":  4,
+        "sourceFile":  "04 Track 4.wma",
+        "audioUrl":  "/audio/toeic-starter/u01-p4.mp3",
+        "durationSec":  186,
+        "sizeKb":  1089.2
+    },
+    {
+        "id":  "u02-p1",
+        "unit":  2,
+        "part":  1,
+        "trackNumber":  5,
+        "sourceFile":  "05 Track 5.wma",
+        "audioUrl":  "/audio/toeic-starter/u02-p1.mp3",
+        "durationSec":  122,
+        "sizeKb":  713.6
+    },
+    {
+        "id":  "u02-p2",
+        "unit":  2,
+        "part":  2,
+        "trackNumber":  6,
+        "sourceFile":  "06 Track 6.wma",
+        "audioUrl":  "/audio/toeic-starter/u02-p2.mp3",
+        "durationSec":  119,
+        "sizeKb":  695.5
+    },
+    {
+        "id":  "u02-p3",
+        "unit":  2,
+        "part":  3,
+        "trackNumber":  7,
+        "sourceFile":  "07 Track 7.wma",
+        "audioUrl":  "/audio/toeic-starter/u02-p3.mp3",
+        "durationSec":  151,
+        "sizeKb":  887.3
+    },
+    {
+        "id":  "u02-p4",
+        "unit":  2,
+        "part":  4,
+        "trackNumber":  8,
+        "sourceFile":  "08 Track 8.wma",
+        "audioUrl":  "/audio/toeic-starter/u02-p4.mp3",
+        "durationSec":  200,
+        "sizeKb":  1171.8
+    },
+    {
+        "id":  "u03-p1",
+        "unit":  3,
+        "part":  1,
+        "trackNumber":  9,
+        "sourceFile":  "09 Track 9.wma",
+        "audioUrl":  "/audio/toeic-starter/u03-p1.mp3",
+        "durationSec":  123,
+        "sizeKb":  720.4
+    },
+    {
+        "id":  "u03-p2",
+        "unit":  3,
+        "part":  2,
+        "trackNumber":  10,
+        "sourceFile":  "10 Track 10.wma",
+        "audioUrl":  "/audio/toeic-starter/u03-p2.mp3",
+        "durationSec":  109,
+        "sizeKb":  642.4
+    },
+    {
+        "id":  "u03-p3",
+        "unit":  3,
+        "part":  3,
+        "trackNumber":  11,
+        "sourceFile":  "11 Track 11.wma",
+        "audioUrl":  "/audio/toeic-starter/u03-p3.mp3",
+        "durationSec":  152,
+        "sizeKb":  893.6
+    },
+    {
+        "id":  "u03-p4",
+        "unit":  3,
+        "part":  4,
+        "trackNumber":  12,
+        "sourceFile":  "12 Track 12.wma",
+        "audioUrl":  "/audio/toeic-starter/u03-p4.mp3",
+        "durationSec":  183,
+        "sizeKb":  1076.2
+    },
+    {
+        "id":  "u04-p1",
+        "unit":  4,
+        "part":  1,
+        "trackNumber":  13,
+        "sourceFile":  "13 Track 13.wma",
+        "audioUrl":  "/audio/toeic-starter/u04-p1.mp3",
+        "durationSec":  125,
+        "sizeKb":  735.9
+    },
+    {
+        "id":  "u04-p2",
+        "unit":  4,
+        "part":  2,
+        "trackNumber":  14,
+        "sourceFile":  "14 Track 14.wma",
+        "audioUrl":  "/audio/toeic-starter/u04-p2.mp3",
+        "durationSec":  110,
+        "sizeKb":  647.7
+    },
+    {
+        "id":  "u04-p3",
+        "unit":  4,
+        "part":  3,
+        "trackNumber":  15,
+        "sourceFile":  "15 Track 15.wma",
+        "audioUrl":  "/audio/toeic-starter/u04-p3.mp3",
+        "durationSec":  139,
+        "sizeKb":  812.9
+    },
+    {
+        "id":  "u04-p4",
+        "unit":  4,
+        "part":  4,
+        "trackNumber":  16,
+        "sourceFile":  "16 Track 16.wma",
+        "audioUrl":  "/audio/toeic-starter/u04-p4.mp3",
+        "durationSec":  195,
+        "sizeKb":  1144.1
+    },
+    {
+        "id":  "u05-p1",
+        "unit":  5,
+        "part":  1,
+        "trackNumber":  17,
+        "sourceFile":  "17 Track 17.wma",
+        "audioUrl":  "/audio/toeic-starter/u05-p1.mp3",
+        "durationSec":  119,
+        "sizeKb":  696.4
+    },
+    {
+        "id":  "u05-p2",
+        "unit":  5,
+        "part":  2,
+        "trackNumber":  18,
+        "sourceFile":  "18 Track 18.wma",
+        "audioUrl":  "/audio/toeic-starter/u05-p2.mp3",
+        "durationSec":  110,
+        "sizeKb":  646.8
+    },
+    {
+        "id":  "u05-p3",
+        "unit":  5,
+        "part":  3,
+        "trackNumber":  19,
+        "sourceFile":  "19 Track 19.wma",
+        "audioUrl":  "/audio/toeic-starter/u05-p3.mp3",
+        "durationSec":  140,
+        "sizeKb":  818.7
+    },
+    {
+        "id":  "u05-p4",
+        "unit":  5,
+        "part":  4,
+        "trackNumber":  20,
+        "sourceFile":  "20 Track 20.wma",
+        "audioUrl":  "/audio/toeic-starter/u05-p4.mp3",
+        "durationSec":  212,
+        "sizeKb":  1240.6
+    },
+    {
+        "id":  "u06-p1",
+        "unit":  6,
+        "part":  1,
+        "trackNumber":  21,
+        "sourceFile":  "21 Track 21.wma",
+        "audioUrl":  "/audio/toeic-starter/u06-p1.mp3",
+        "durationSec":  131,
+        "sizeKb":  770.3
+    },
+    {
+        "id":  "u06-p2",
+        "unit":  6,
+        "part":  2,
+        "trackNumber":  22,
+        "sourceFile":  "22 Track 22.wma",
+        "audioUrl":  "/audio/toeic-starter/u06-p2.mp3",
+        "durationSec":  113,
+        "sizeKb":  663.7
+    },
+    {
+        "id":  "u06-p3",
+        "unit":  6,
+        "part":  3,
+        "trackNumber":  23,
+        "sourceFile":  "23 Track 23.wma",
+        "audioUrl":  "/audio/toeic-starter/u06-p3.mp3",
+        "durationSec":  144,
+        "sizeKb":  844.3
+    },
+    {
+        "id":  "u06-p4",
+        "unit":  6,
+        "part":  4,
+        "trackNumber":  24,
+        "sourceFile":  "24 Track 24.wma",
+        "audioUrl":  "/audio/toeic-starter/u06-p4.mp3",
+        "durationSec":  203,
+        "sizeKb":  1188.1
+    },
+    {
+        "id":  "u07-p1",
+        "unit":  7,
+        "part":  1,
+        "trackNumber":  25,
+        "sourceFile":  "01 Track 1.wma",
+        "audioUrl":  "/audio/toeic-starter/u07-p1.mp3",
+        "durationSec":  125,
+        "sizeKb":  735.9
+    },
+    {
+        "id":  "u07-p2",
+        "unit":  7,
+        "part":  2,
+        "trackNumber":  26,
+        "sourceFile":  "02 Track 2.wma",
+        "audioUrl":  "/audio/toeic-starter/u07-p2.mp3",
+        "durationSec":  110,
+        "sizeKb":  643.9
+    },
+    {
+        "id":  "u07-p3",
+        "unit":  7,
+        "part":  3,
+        "trackNumber":  27,
+        "sourceFile":  "03 Track 3.wma",
+        "audioUrl":  "/audio/toeic-starter/u07-p3.mp3",
+        "durationSec":  158,
+        "sizeKb":  927.5
+    },
+    {
+        "id":  "u07-p4",
+        "unit":  7,
+        "part":  4,
+        "trackNumber":  28,
+        "sourceFile":  "04 Track 4.wma",
+        "audioUrl":  "/audio/toeic-starter/u07-p4.mp3",
+        "durationSec":  192,
+        "sizeKb":  1124.1
+    },
+    {
+        "id":  "u08-p1",
+        "unit":  8,
+        "part":  1,
+        "trackNumber":  29,
+        "sourceFile":  "05 Track 5.wma",
+        "audioUrl":  "/audio/toeic-starter/u08-p1.mp3",
+        "durationSec":  126,
+        "sizeKb":  741.6
+    },
+    {
+        "id":  "u08-p2",
+        "unit":  8,
+        "part":  2,
+        "trackNumber":  30,
+        "sourceFile":  "06 Track 6.wma",
+        "audioUrl":  "/audio/toeic-starter/u08-p2.mp3",
+        "durationSec":  113,
+        "sizeKb":  665.8
+    },
+    {
+        "id":  "u08-p3",
+        "unit":  8,
+        "part":  3,
+        "trackNumber":  31,
+        "sourceFile":  "07 Track 7.wma",
+        "audioUrl":  "/audio/toeic-starter/u08-p3.mp3",
+        "durationSec":  142,
+        "sizeKb":  832.8
+    },
+    {
+        "id":  "u08-p4",
+        "unit":  8,
+        "part":  4,
+        "trackNumber":  32,
+        "sourceFile":  "08 Track 8.wma",
+        "audioUrl":  "/audio/toeic-starter/u08-p4.mp3",
+        "durationSec":  193,
+        "sizeKb":  1132.8
+    },
+    {
+        "id":  "u09-p1",
+        "unit":  9,
+        "part":  1,
+        "trackNumber":  33,
+        "sourceFile":  "09 Track 9.wma",
+        "audioUrl":  "/audio/toeic-starter/u09-p1.mp3",
+        "durationSec":  122,
+        "sizeKb":  714.5
+    },
+    {
+        "id":  "u09-p2",
+        "unit":  9,
+        "part":  2,
+        "trackNumber":  34,
+        "sourceFile":  "10 Track 10.wma",
+        "audioUrl":  "/audio/toeic-starter/u09-p2.mp3",
+        "durationSec":  112,
+        "sizeKb":  659.5
+    },
+    {
+        "id":  "u09-p3",
+        "unit":  9,
+        "part":  3,
+        "trackNumber":  35,
+        "sourceFile":  "11 Track 11.wma",
+        "audioUrl":  "/audio/toeic-starter/u09-p3.mp3",
+        "durationSec":  149,
+        "sizeKb":  874.9
+    },
+    {
+        "id":  "u09-p4",
+        "unit":  9,
+        "part":  4,
+        "trackNumber":  36,
+        "sourceFile":  "12 Track 12.wma",
+        "audioUrl":  "/audio/toeic-starter/u09-p4.mp3",
+        "durationSec":  218,
+        "sizeKb":  1277
+    },
+    {
+        "id":  "u10-p1",
+        "unit":  10,
+        "part":  1,
+        "trackNumber":  37,
+        "sourceFile":  "13 Track 13.wma",
+        "audioUrl":  "/audio/toeic-starter/u10-p1.mp3",
+        "durationSec":  125,
+        "sizeKb":  731.9
+    },
+    {
+        "id":  "u10-p2",
+        "unit":  10,
+        "part":  2,
+        "trackNumber":  38,
+        "sourceFile":  "14 Track 14.wma",
+        "audioUrl":  "/audio/toeic-starter/u10-p2.mp3",
+        "durationSec":  110,
+        "sizeKb":  647.4
+    },
+    {
+        "id":  "u10-p3",
+        "unit":  10,
+        "part":  3,
+        "trackNumber":  39,
+        "sourceFile":  "15 Track 15.wma",
+        "audioUrl":  "/audio/toeic-starter/u10-p3.mp3",
+        "durationSec":  149,
+        "sizeKb":  874.3
+    },
+    {
+        "id":  "u10-p4",
+        "unit":  10,
+        "part":  4,
+        "trackNumber":  40,
+        "sourceFile":  "16 Track 16.wma",
+        "audioUrl":  "/audio/toeic-starter/u10-p4.mp3",
+        "durationSec":  194,
+        "sizeKb":  1137.2
+    }
+]
