@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
   Award,
   CheckCircle2,
@@ -10,11 +11,12 @@ import {
   Clock,
   Compass,
   Headphones,
+  History,
   Mic,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
-  Volume2,
   XCircle,
 } from "lucide-react";
 import {
@@ -27,17 +29,25 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { AudioClipPlayer } from "@/components/audio/AudioClipPlayer";
 import { useLearnerStore } from "@/lib/learner-store";
 import {
   buildPersonalizedRoadmap,
   convertToToeicScores,
+  getEtsSpeakingLevel,
 } from "@/lib/toeic-bank";
 import { evaluatePronunciationLocal } from "@/lib/pronunciation-engine";
-import { createSpeechRecognition, speakText, stopSpeaking } from "@/lib/speech";
+import { createSpeechRecognition, stopSpeaking } from "@/lib/speech";
 import type { ToeicAttemptRecord, ToeicMockExam } from "@/types/toeic";
 import { cn, formatTime } from "@/lib/utils";
 
@@ -53,6 +63,8 @@ export default function ToeicTestPage() {
   const [view, setView] = useState<"hub" | "exam" | "result">("hub");
   const [activeExam, setActiveExam] = useState<ToeicMockExam | null>(null);
   const [examStep, setExamStep] = useState<"listening" | "speaking">("listening");
+  const [examMode, setExamMode] = useState<"practice" | "strict">("practice");
+  const [genFormat, setGenFormat] = useState<"mini" | "standard">("mini");
   const [secondsLeft, setSecondsLeft] = useState<number>(720);
 
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
@@ -60,9 +72,11 @@ export default function ToeicTestPage() {
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   // User answers in current exam
+  const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
   const [listeningAnswers, setListeningAnswers] = useState<Record<string, number>>({});
   const [speakingTranscripts, setSpeakingTranscripts] = useState<Record<string, string>>({});
   const [recordingTaskId, setRecordingTaskId] = useState<string | null>(null);
+  const [micNotices, setMicNotices] = useState<Record<string, string>>({});
 
   // Latest submitted result
   const [latestAttempt, setLatestAttempt] = useState<ToeicAttemptRecord | null>(null);
@@ -90,6 +104,7 @@ export default function ToeicTestPage() {
         body: JSON.stringify({
           sequenceNum: state.customExams.length + 1,
           topicFocus: selectedTopic,
+          format: genFormat,
         }),
       });
       if (res.ok) {
@@ -98,8 +113,10 @@ export default function ToeicTestPage() {
           addGeneratedExam(data.exam);
           setSyncNotice(
             `Đã cập nhật thành công đề mới "${data.exam.code}" (${
-              data.generator === "gemini" ? "Sinh trực tiếp bằng Gemini AI" : "Tổng hợp tự động từ ngân hàng chuẩn ETS"
-            }). Bạn có thể bấm "Làm đề ngay"!`
+              data.generator === "gemini"
+                ? "Sinh trực tiếp bằng Gemini AI"
+                : "Tổng hợp tự động từ ngân hàng chuẩn ETS"
+            }). Bạn có thể bấm "Làm đề thi ngay"!`
           );
         }
       }
@@ -110,46 +127,81 @@ export default function ToeicTestPage() {
 
   const handleStartExam = (exam: ToeicMockExam) => {
     stopSpeaking();
+    setActiveAudioId(null);
     setActiveExam(exam);
     setExamStep("listening");
     setListeningAnswers({});
     setSpeakingTranscripts({});
+    setMicNotices({});
     setSpeakingTaskScores({});
     setSecondsLeft(exam.durationMinutes * 60);
     setLatestAttempt(null);
     setView("exam");
   };
 
-  const handleRecordSpeaking = (taskId: string, fallbackSample: string) => {
+  const handleRecordSpeaking = (taskId: string) => {
+    setMicNotices((prev) => ({ ...prev, [taskId]: "" }));
     const rec = createSpeechRecognition("en-US");
     if (!rec) {
-      setSpeakingTranscripts((prev) => ({ ...prev, [taskId]: fallbackSample }));
+      setMicNotices((prev) => ({
+        ...prev,
+        [taskId]:
+          "Trình duyệt chưa hỗ trợ Web Speech API. Bạn hãy nhập câu trả lời tiếng Anh vào ô bên dưới hoặc bấm Điền mẫu demo nhanh.",
+      }));
       return;
     }
 
     stopSpeaking();
+    setActiveAudioId(null);
     setRecordingTaskId(taskId);
     let captured = "";
+    let hadError = false;
     rec.continuous = false;
+    rec.interimResults = true;
     rec.onresult = (e) => {
-      captured = e.results[0][0].transcript;
+      let text = "";
+      for (let i = 0; i < e.results.length; i++) {
+        text += e.results[i][0].transcript + " ";
+      }
+      captured = text.trim();
+      if (captured) {
+        setSpeakingTranscripts((prev) => ({ ...prev, [taskId]: captured }));
+      }
+    };
+    rec.onerror = (ev) => {
+      hadError = true;
+      setRecordingTaskId(null);
+      const reason =
+        ev.error === "not-allowed"
+          ? "Chưa cấp quyền Microphone."
+          : "Không ghi nhận được âm thanh từ micro.";
+      setMicNotices((prev) => ({
+        ...prev,
+        [taskId]: `${reason} Bạn có thể nhập câu trả lời vào ô bên dưới hoặc bấm Điền mẫu demo nhanh.`,
+      }));
     };
     rec.onend = () => {
       setRecordingTaskId(null);
-      setSpeakingTranscripts((prev) => ({
-        ...prev,
-        [taskId]: captured.trim() || fallbackSample,
-      }));
+      if (!captured && !hadError) {
+        setMicNotices((prev) => ({
+          ...prev,
+          [taskId]:
+            "Micro chưa thu được lời nói rõ ràng. Hãy thử lại, nhập trực tiếp hoặc dùng mẫu demo.",
+        }));
+      }
     };
-    rec.onerror = () => setRecordingTaskId(null);
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      setRecordingTaskId(null);
+    }
   };
 
   const handleSubmitExam = () => {
     if (!activeExam) return;
     stopSpeaking();
+    setActiveAudioId(null);
 
-    // 1. Grade Listening overall & per TOEIC Part 1-4
     const calcPartPct = (part: 1 | 2 | 3 | 4) => {
       const qs = activeExam.listeningQuestions.filter((q) => q.part === part);
       if (!qs.length) return 0;
@@ -171,7 +223,6 @@ export default function ToeicTestPage() {
       (totalListeningRight / Math.max(1, activeExam.listeningQuestions.length)) * 100
     );
 
-    // 2. Grade Speaking tasks with our phonetic engine
     const taskScoreMap: Record<string, number> = {};
     const taskScoresArr = activeExam.speakingTasks.map((task) => {
       const spoken = (speakingTranscripts[task.id] || "").trim();
@@ -194,13 +245,11 @@ export default function ToeicTestPage() {
       taskScoresArr.reduce((a, b) => a + b, 0) / Math.max(1, taskScoresArr.length)
     );
 
-    // 3. Convert to official ETS TOEIC Listening (5-495) + Speaking (0-200, Level 1-8)
     const { listening495, speaking200, speakingLevel, cefr } = convertToToeicScores(
       listeningAccuracyPct,
       speakingAvgPct
     );
 
-    // 4. Identify specific weaknesses
     const weakAreas: string[] = [];
     if (partBreakdown.part1 < 75) weakAreas.push("TOEIC Part 1: Từ vựng hành động & mô tả tranh");
     if (partBreakdown.part2 < 75) weakAreas.push("TOEIC Part 2: Câu hỏi gián tiếp & phản xạ nhanh");
@@ -219,6 +268,7 @@ export default function ToeicTestPage() {
       goalType: state.roadmap.goalType,
       planDays: state.roadmap.planDays,
       weaknesses: weakAreas,
+      completedTaskIds: state.completedTaskIds,
     });
 
     const now = new Date();
@@ -249,11 +299,10 @@ export default function ToeicTestPage() {
   const chartData = state.toeicHistory.map((h, i) => ({
     name: `Lần ${i + 1} (${h.takenAt.slice(0, 5)})`,
     listening: h.listeningScore495,
-    speakingScaled: Math.round((h.speakingScore200 / 200) * 495),
     speakingRaw: h.speakingScore200,
   }));
 
-  const latestHist = state.toeicHistory[state.toeicHistory.length - 1];
+  const currentSpeakingLevel = getEtsSpeakingLevel(state.roadmap.estimatedSpeaking200);
 
   return (
     <div className="space-y-6">
@@ -261,14 +310,14 @@ export default function ToeicTestPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-            <Badge variant="default">Auto-Updating TOEIC L&S</Badge>
-            <Badge variant="success">Chấm điểm chuẩn 495 Listening + 200 Speaking</Badge>
+            <Badge variant="default">Auto-Updating TOEIC L&amp;S</Badge>
+            <Badge variant="success">Chuẩn 495 Listening + 200 Speaking (ETS Lv.1–8)</Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Thi thử TOEIC Nghe & Nói (Cập nhật đề tự động)
+            Thi thử TOEIC Nghe &amp; Nói (Chuẩn ETS)
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Làm bài kiểm tra mô phỏng chuẩn ETS để biết chính xác điểm TOEIC hiện tại của bạn và tự động điều chỉnh Lộ trình học phù hợp.
+            Đủ Part 1 có tranh minh họa, Part 2–4 đa giọng US/UK/AU/CA, Speaking Q1–Q11 và tùy chọn Chế độ Thi thật (nghe 1 lần).
           </p>
         </div>
 
@@ -280,7 +329,7 @@ export default function ToeicTestPage() {
         )}
       </div>
 
-      {/* HUB VIEW: Exam Feed + Auto-Generate + Score History */}
+      {/* HUB VIEW */}
       {view === "hub" && (
         <div className="space-y-6">
           {/* Auto-Sync & AI Exam Generator Card */}
@@ -293,10 +342,10 @@ export default function ToeicTestPage() {
                     <span>Trạng thái đồng bộ đề: {state.lastAutoSyncAt}</span>
                   </div>
                   <h2 className="text-lg sm:text-xl font-extrabold">
-                    Tự động cập nhật & sinh đề TOEIC Listening & Speaking mới
+                    Tự động cập nhật &amp; sinh đề TOEIC Listening &amp; Speaking mới
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-                    Hệ thống tự động cập nhật đề mới hàng tuần theo chuẩn ETS (Part 1–4 Listening + 3 dạng TOEIC Speaking). Bạn cũng có thể bấm nút bên dưới để AI sinh ngay một bộ đề mới theo chủ đề bạn muốn luyện!
+                    Chọn định dạng đề (Mini 12 phút hoặc Chuẩn mở rộng 20 phút đủ Q1–Q11) và chủ đề ưu tiên, sau đó bấm nút tạo đề mới để AI sinh ngay bộ đề chuẩn ETS.
                   </p>
                 </div>
 
@@ -311,14 +360,74 @@ export default function ToeicTestPage() {
                 </Button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs font-bold text-muted-foreground">Chủ đề ưu tiên khi tạo đề mới:</span>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <span className="text-xs font-bold text-muted-foreground">Định dạng đề:</span>
+                <div className="inline-flex rounded-xl bg-muted p-1">
+                  <button
+                    type="button"
+                    onClick={() => setGenFormat("mini")}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+                      genFormat === "mini"
+                        ? "bg-card text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Mini (12p • 8 Nghe + 3 Nói)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGenFormat("standard")}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+                      genFormat === "standard"
+                        ? "bg-card text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Chuẩn mở rộng (20p • 12 Nghe + 5 Nói)
+                  </button>
+                </div>
+
+                <span className="text-xs font-bold text-muted-foreground ml-1">Chế độ phòng thi:</span>
+                <div className="inline-flex rounded-xl bg-muted p-1">
+                  <button
+                    type="button"
+                    onClick={() => setExamMode("practice")}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+                      examMode === "practice"
+                        ? "bg-card text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Luyện tập (Nghe lại tự do)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExamMode("strict")}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1",
+                      examMode === "strict"
+                        ? "bg-amber-500 text-white shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Thi thật ETS (Nghe 1 lần)
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-muted-foreground">Chủ đề ưu tiên:</span>
                 {TOPIC_OPTIONS.map((t) => (
                   <button
+                    type="button"
                     key={t}
                     onClick={() => setSelectedTopic(t)}
                     className={cn(
-                      "px-3 py-1 rounded-full text-xs font-semibold border transition-all",
+                      "min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold border transition-all",
                       selectedTopic === t
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-card border-border text-muted-foreground hover:text-foreground"
@@ -338,7 +447,7 @@ export default function ToeicTestPage() {
             </CardContent>
           </Card>
 
-          {/* Latest Estimated Score + History Trend Chart */}
+          {/* Latest Estimated Score + Dual-Axis History Trend Chart */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <Card className="lg:col-span-5">
               <CardHeader className="pb-3">
@@ -347,7 +456,7 @@ export default function ToeicTestPage() {
                   Điểm TOEIC hiện tại ước tính của bạn
                 </CardTitle>
                 <CardDescription>
-                  Cập nhật tự động sau mỗi bài kiểm tra ({latestHist?.examCode})
+                  Đồng bộ từ {state.roadmap.sourceLabel} ({state.roadmap.updatedAt})
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -374,25 +483,29 @@ export default function ToeicTestPage() {
                       <span className="text-sm font-semibold text-muted-foreground">/200</span>
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-1">
-                      Level {latestHist?.speakingLevel || 6} • Mục tiêu: {state.roadmap.targetSpeaking200}
+                      ETS Level {currentSpeakingLevel} • Mục tiêu: {state.roadmap.targetSpeaking200}
                     </p>
                   </div>
                 </div>
 
                 <div className="rounded-2xl border border-border/80 bg-muted/35 p-3.5 space-y-1.5">
                   <p className="text-xs font-bold text-primary">
-                    🧭 Trình độ: {state.roadmap.currentCefr}
+                    Trình độ quy đổi: {state.roadmap.currentCefr}
                   </p>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     {state.roadmap.studyDirectionSummary}
                   </p>
                 </div>
 
-                <Link href="/placement" className="block">
-                  <Button variant="outline" className="w-full justify-between">
-                    <span>Xem chi tiết Lộ trình hiện tại ({state.roadmap.planDays} ngày)</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
+                <Link
+                  href="/placement"
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "w-full justify-between"
+                  )}
+                >
+                  <span>Xem chi tiết Lộ trình hiện tại ({state.roadmap.planDays} ngày)</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </CardContent>
             </Card>
@@ -401,24 +514,38 @@ export default function ToeicTestPage() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2">
                   <TrendingUp className="h-5 w-5 text-emerald-500" />
-                  Biểu đồ tăng trưởng điểm TOEIC qua các lần thi thử
+                  Biểu đồ tăng trưởng điểm TOEIC (2 trục Y chuẩn ETS)
                 </CardTitle>
                 <CardDescription>
-                  Theo dõi điểm Listening (/495) và Speaking (/200) sau mỗi lần kiểm tra
+                  Trục trái: Listening (0–495) • Trục phải: Speaking (0–200)
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={chartData} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.6} />
+                    <LineChart
+                      data={chartData}
+                      margin={{ top: 10, right: 4, left: -12, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="hsl(var(--border))"
+                        opacity={0.6}
+                      />
                       <XAxis
                         dataKey="name"
                         tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                       />
                       <YAxis
-                        domain={[100, 495]}
-                        tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                        yAxisId="left"
+                        domain={[0, 495]}
+                        tick={{ fontSize: 11, fill: "#0ea5e9" }}
+                      />
+                      <YAxis
+                        yAxisId="right"
+                        orientation="right"
+                        domain={[0, 200]}
+                        tick={{ fontSize: 11, fill: "#6366f1" }}
                       />
                       <Tooltip
                         contentStyle={{
@@ -430,6 +557,7 @@ export default function ToeicTestPage() {
                       />
                       <Legend wrapperStyle={{ fontSize: "12px" }} />
                       <Line
+                        yAxisId="left"
                         type="monotone"
                         dataKey="listening"
                         name="TOEIC Listening (/495)"
@@ -438,6 +566,7 @@ export default function ToeicTestPage() {
                         dot={{ r: 4 }}
                       />
                       <Line
+                        yAxisId="right"
                         type="monotone"
                         dataKey="speakingRaw"
                         name="TOEIC Speaking (/200)"
@@ -452,11 +581,11 @@ export default function ToeicTestPage() {
             </Card>
           </div>
 
-          {/* Available Auto-Updated Exams List */}
+          {/* Available Exams List */}
           <div className="space-y-3">
             <h2 className="text-lg font-extrabold flex items-center gap-2">
               <ClipboardCheck className="h-5 w-5 text-primary" />
-              Kho đề thi thử TOEIC L&S hiện có ({allExams.length} bộ đề)
+              Kho đề thi thử TOEIC L&amp;S hiện có ({allExams.length} bộ đề)
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -466,37 +595,39 @@ export default function ToeicTestPage() {
                   className="hover:border-primary/45 transition-all flex flex-col justify-between"
                 >
                   <CardContent className="p-5 space-y-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Badge
-                            variant={exam.source === "ai-generated" ? "success" : "default"}
-                          >
-                            {exam.source === "ai-generated" ? "✨ AI Mới sinh" : "Đề tuần mới"}
-                          </Badge>
-                          <span className="font-mono text-xs font-bold text-muted-foreground">
-                            {exam.code}
-                          </span>
-                        </div>
-                        <h3 className="font-bold text-base leading-snug pt-0.5">
-                          {exam.title}
-                        </h3>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge
+                          variant={exam.source === "ai-generated" ? "success" : "default"}
+                        >
+                          {exam.source === "ai-generated"
+                            ? "AI Mới sinh"
+                            : exam.format === "standard"
+                            ? "Chuẩn mở rộng Q1–11"
+                            : "Đề tuần mới"}
+                        </Badge>
+                        <span className="font-mono text-xs font-bold text-muted-foreground">
+                          {exam.code}
+                        </span>
                       </div>
+                      <h3 className="font-bold text-base leading-snug pt-0.5">
+                        {exam.title}
+                      </h3>
                     </div>
 
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                       <span className="rounded-lg bg-muted px-2.5 py-1 font-medium">
-                        🎧 {exam.listeningQuestions.length} câu Nghe (Part 1–4)
+                        {exam.listeningQuestions.length} câu Nghe (Part 1–4)
                       </span>
                       <span className="rounded-lg bg-muted px-2.5 py-1 font-medium">
-                        🎙️ {exam.speakingTasks.length} câu Nói AI chấm
+                        {exam.speakingTasks.length} câu Nói AI chấm
                       </span>
                       <span className="rounded-lg bg-muted px-2.5 py-1 font-medium">
-                        ⏱️ {exam.durationMinutes} phút • {exam.difficulty}
+                        {exam.durationMinutes} phút • {exam.difficulty}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                    <div className="flex items-center justify-between pt-2 border-t border-border/60 gap-2">
                       <span className="text-xs text-muted-foreground">
                         Cập nhật: {exam.updatedAt}
                       </span>
@@ -510,6 +641,50 @@ export default function ToeicTestPage() {
               ))}
             </div>
           </div>
+
+          {/* Past Attempts History Table */}
+          {state.toeicHistory.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <History className="h-4.5 w-4.5 text-primary" />
+                  Lịch sử các lần thi thử ({state.toeicHistory.length} lần)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse min-w-[540px]">
+                  <thead>
+                    <tr className="border-b border-border text-muted-foreground">
+                      <th className="py-2 pr-3 font-bold">Mã đề</th>
+                      <th className="py-2 px-3 font-bold">Ngày thi</th>
+                      <th className="py-2 px-3 font-bold">Listening</th>
+                      <th className="py-2 px-3 font-bold">Speaking</th>
+                      <th className="py-2 pl-3 font-bold">Part 1–4</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {[...state.toeicHistory].reverse().map((h) => (
+                      <tr key={h.id}>
+                        <td className="py-2.5 pr-3 font-mono font-bold text-foreground">
+                          {h.examCode}
+                        </td>
+                        <td className="py-2.5 px-3 text-muted-foreground">{h.takenAt}</td>
+                        <td className="py-2.5 px-3 font-bold text-sky-600 dark:text-sky-400">
+                          {h.listeningScore495}/495 ({h.listeningAccuracyPct}%)
+                        </td>
+                        <td className="py-2.5 px-3 font-bold text-indigo-600 dark:text-indigo-400">
+                          {h.speakingScore200}/200 (Lv.{getEtsSpeakingLevel(h.speakingScore200)})
+                        </td>
+                        <td className="py-2.5 pl-3 text-muted-foreground">
+                          P1:{h.partBreakdown.part1}% • P2:{h.partBreakdown.part2}% • P3:{h.partBreakdown.part3}% • P4:{h.partBreakdown.part4}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 
@@ -518,10 +693,15 @@ export default function ToeicTestPage() {
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
             <div>
-              <p className="text-xs font-bold text-primary">{activeExam.code}</p>
-              <p className="font-bold text-sm sm:text-base">{activeExam.title}</p>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-primary">{activeExam.code}</span>
+                {examMode === "strict" && (
+                  <Badge variant="warning">Thi thật ETS: Nghe 1 lần</Badge>
+                )}
+              </div>
+              <h2 className="font-bold text-sm sm:text-base mt-0.5">{activeExam.title}</h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
                 variant={examStep === "listening" ? "default" : "outline"}
@@ -553,24 +733,32 @@ export default function ToeicTestPage() {
 
               {activeExam.listeningQuestions.map((q, idx) => (
                 <Card key={q.id}>
-                  <CardContent className="p-5 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="default">Câu {idx + 1}</Badge>
-                        <Badge variant="secondary">{q.partLabel}</Badge>
-                        <span className="text-xs text-muted-foreground">• {q.topic}</span>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="soft"
-                        onClick={() =>
-                          speakText({ text: q.audioScript, accent: q.accent, rate: 0.96 })
-                        }
-                      >
-                        <Volume2 className="h-4 w-4" />
-                        Nghe Audio ({q.accent === "en-GB" ? "UK" : "US"})
-                      </Button>
+                  <CardContent className="p-5 space-y-3.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="default">Câu {idx + 1}</Badge>
+                      <Badge variant="secondary">{q.partLabel}</Badge>
+                      <span className="text-xs text-muted-foreground">• {q.topic}</span>
                     </div>
+
+                    {q.imageUrl && (
+                      <div className="max-w-md overflow-hidden rounded-2xl border border-border bg-muted/20">
+                        <img
+                          src={q.imageUrl}
+                          alt={`Tranh minh họa ${q.topic}`}
+                          className="w-full h-auto"
+                        />
+                      </div>
+                    )}
+
+                    <AudioClipPlayer
+                      clipId={`exam-${q.id}`}
+                      text={q.audioScript}
+                      accent={q.accent}
+                      allowSpeedControl={examMode === "practice"}
+                      maxPlays={examMode === "strict" ? 1 : null}
+                      activeClipId={activeAudioId}
+                      onActiveChange={setActiveAudioId}
+                    />
 
                     <p className="text-sm font-bold text-foreground">{q.question}</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -578,12 +766,13 @@ export default function ToeicTestPage() {
                         const selected = listeningAnswers[q.id] === oIdx;
                         return (
                           <button
+                            type="button"
                             key={oIdx}
                             onClick={() =>
                               setListeningAnswers((prev) => ({ ...prev, [q.id]: oIdx }))
                             }
                             className={cn(
-                              "text-left px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-all",
+                              "min-h-[44px] text-left px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-all",
                               selected
                                 ? "border-primary bg-primary/10 text-primary font-bold"
                                 : "border-border hover:bg-accent/50"
@@ -598,11 +787,25 @@ export default function ToeicTestPage() {
                 </Card>
               ))}
 
-              <div className="flex justify-between pt-2">
-                <Button variant="outline" onClick={() => setView("hub")}>
+              <div className="flex flex-wrap justify-between gap-3 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    stopSpeaking();
+                    setView("hub");
+                  }}
+                >
                   Thoát đề thi
                 </Button>
-                <Button size="lg" onClick={() => setExamStep("speaking")} className="rounded-full px-8">
+                <Button
+                  size="lg"
+                  onClick={() => {
+                    stopSpeaking();
+                    setActiveAudioId(null);
+                    setExamStep("speaking");
+                  }}
+                  className="rounded-full px-8"
+                >
                   Sang Phần 2: TOEIC Speaking
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -613,6 +816,8 @@ export default function ToeicTestPage() {
               {activeExam.speakingTasks.map((task) => {
                 const spoken = speakingTranscripts[task.id] || "";
                 const isRec = recordingTaskId === task.id;
+                const notice = micNotices[task.id];
+
                 return (
                   <Card key={task.id}>
                     <CardContent className="p-5 space-y-3.5">
@@ -625,7 +830,44 @@ export default function ToeicTestPage() {
 
                       {task.imageUrl && (
                         <div className="max-w-md overflow-hidden rounded-2xl border border-border">
-                          <img src={task.imageUrl} alt="TOEIC Speaking Scene" className="w-full h-auto" />
+                          <img
+                            src={task.imageUrl}
+                            alt="Tranh TOEIC Speaking"
+                            className="w-full h-auto"
+                          />
+                        </div>
+                      )}
+
+                      {task.infoTable && (
+                        <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/[0.04] p-4 space-y-2">
+                          <div>
+                            <p className="text-sm font-extrabold text-primary">
+                              {task.infoTable.title}
+                            </p>
+                            {task.infoTable.subtitle && (
+                              <p className="text-xs text-muted-foreground">
+                                {task.infoTable.subtitle}
+                              </p>
+                            )}
+                          </div>
+                          <div className="divide-y divide-border/70 text-xs">
+                            {task.infoTable.rows.map((row, idx) => (
+                              <div
+                                key={idx}
+                                className="py-2 grid grid-cols-1 sm:grid-cols-12 gap-1"
+                              >
+                                <span className="sm:col-span-3 font-mono font-bold text-primary">
+                                  {row.time}
+                                </span>
+                                <span className="sm:col-span-4 font-bold text-foreground">
+                                  {row.event}
+                                </span>
+                                <span className="sm:col-span-5 text-muted-foreground">
+                                  {row.detail}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
 
@@ -633,13 +875,13 @@ export default function ToeicTestPage() {
                         <p className="text-sm font-semibold text-foreground leading-relaxed">
                           {task.promptEn}
                         </p>
-                        <p className="text-xs text-muted-foreground">💡 {task.promptVi}</p>
+                        <p className="text-xs text-muted-foreground">Gợi ý: {task.promptVi}</p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
                           variant={isRec ? "destructive" : "default"}
-                          onClick={() => handleRecordSpeaking(task.id, task.targetSample)}
+                          onClick={() => handleRecordSpeaking(task.id)}
                         >
                           <Mic className="h-4 w-4" />
                           {isRec ? "Đang thu âm..." : "Thu âm trả lời"}
@@ -647,31 +889,43 @@ export default function ToeicTestPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() =>
+                          onClick={() => {
+                            setMicNotices((prev) => ({ ...prev, [task.id]: "" }));
                             setSpeakingTranscripts((prev) => ({
                               ...prev,
                               [task.id]: task.targetSample,
-                            }))
-                          }
+                            }));
+                          }}
                         >
                           Điền mẫu demo nhanh
                         </Button>
                       </div>
 
-                      {spoken && (
-                        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
-                          <strong className="text-emerald-700 dark:text-emerald-300">
-                            Câu bạn đã nói:{" "}
-                          </strong>
-                          {spoken}
+                      {notice && (
+                        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-500" />
+                          <span>{notice}</span>
                         </div>
                       )}
+
+                      <textarea
+                        rows={2}
+                        value={spoken}
+                        onChange={(e) =>
+                          setSpeakingTranscripts((prev) => ({
+                            ...prev,
+                            [task.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Bấm Thu âm trả lời hoặc gõ câu tiếng Anh của bạn tại đây..."
+                        className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                      />
                     </CardContent>
                   </Card>
                 );
               })}
 
-              <div className="flex justify-between pt-2">
+              <div className="flex flex-wrap justify-between gap-3 pt-2">
                 <Button variant="outline" onClick={() => setExamStep("listening")}>
                   Quay lại Phần Listening
                 </Button>
@@ -682,7 +936,7 @@ export default function ToeicTestPage() {
                   className="rounded-full px-8"
                 >
                   <Sparkles className="h-4.5 w-4.5" />
-                  Nộp bài & Chấm điểm TOEIC + Cập nhật Lộ trình
+                  Nộp bài &amp; Chấm điểm TOEIC + Cập nhật Lộ trình
                 </Button>
               </div>
             </div>
@@ -693,13 +947,12 @@ export default function ToeicTestPage() {
       {/* RESULT VIEW */}
       {view === "result" && latestAttempt && activeExam && (
         <div className="space-y-6">
-          {/* Official Scoreboard */}
           <Card className="border-emerald-500/35 bg-gradient-to-br from-indigo-500/[0.06] via-card to-emerald-500/[0.07]">
             <CardContent className="p-6 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <Badge variant="success" className="mb-2">
-                    Đã tự động lưu & cập nhật Lộ trình hiện tại!
+                    Đã tự động lưu (+120 XP) &amp; cập nhật Lộ trình hiện tại!
                   </Badge>
                   <h2 className="text-2xl font-extrabold">
                     Kết quả Thi thử {latestAttempt.examCode}
@@ -790,11 +1043,12 @@ export default function ToeicTestPage() {
               </div>
 
               <div className="flex flex-wrap gap-3">
-                <Link href="/placement">
-                  <Button size="lg">
-                    Xem Lộ trình hiện tại đã cập nhật
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
+                <Link
+                  href="/placement"
+                  className={buttonVariants({ size: "lg" })}
+                >
+                  Xem Lộ trình hiện tại đã cập nhật
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Button size="lg" variant="outline" onClick={() => setView("hub")}>
                   Quay lại Kho đề TOEIC
@@ -806,7 +1060,9 @@ export default function ToeicTestPage() {
           {/* Answer Key & Detailed Listening Explanations */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Đáp án & Giải thích chi tiết Phần Listening</CardTitle>
+              <CardTitle className="text-base">
+                Đáp án &amp; Giải thích chi tiết Phần Listening
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {activeExam.listeningQuestions.map((q, idx) => {
@@ -815,7 +1071,7 @@ export default function ToeicTestPage() {
                 return (
                   <div
                     key={q.id}
-                    className="rounded-2xl border border-border/80 bg-muted/25 p-4 space-y-1.5 text-xs"
+                    className="rounded-2xl border border-border/80 bg-muted/25 p-4 space-y-2 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-foreground">
@@ -827,11 +1083,20 @@ export default function ToeicTestPage() {
                         <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
                       )}
                     </div>
+                    <AudioClipPlayer
+                      clipId={`res-${q.id}`}
+                      text={q.audioScript}
+                      accent={q.accent}
+                      activeClipId={activeAudioId}
+                      onActiveChange={setActiveAudioId}
+                      compact
+                    />
                     <p className="text-muted-foreground italic">
                       Audio: &ldquo;{q.audioScript}&rdquo;
                     </p>
                     <p className="text-emerald-700 dark:text-emerald-300 font-semibold">
-                      Đáp án đúng: {String.fromCharCode(65 + q.correctIndex)}. {q.options[q.correctIndex]}
+                      Đáp án đúng: {String.fromCharCode(65 + q.correctIndex)}.{" "}
+                      {q.options[q.correctIndex]}
                     </p>
                     <p className="text-foreground/85">{q.explanationVi}</p>
                   </div>
@@ -839,13 +1104,18 @@ export default function ToeicTestPage() {
               })}
 
               <div className="pt-2 space-y-2">
-                <p className="text-sm font-bold">Điểm AI Phần Speaking:</p>
+                <h3 className="text-sm font-bold">Điểm AI Phần Speaking:</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   {activeExam.speakingTasks.map((t) => (
-                    <div key={t.id} className="rounded-xl border border-border bg-card p-3 text-xs space-y-1">
+                    <div
+                      key={t.id}
+                      className="rounded-xl border border-border bg-card p-3 text-xs space-y-1"
+                    >
                       <p className="font-bold text-primary">{t.partLabel}</p>
-                      <p className="text-lg font-extrabold">{speakingTaskScores[t.id] ?? 65}/100</p>
-                      <p className="text-muted-foreground line-clamp-2">
+                      <p className="text-lg font-extrabold">
+                        {speakingTaskScores[t.id] ?? 65}/100
+                      </p>
+                      <p className="text-muted-foreground line-clamp-3">
                         Mẫu chuẩn: {t.targetSample}
                       </p>
                     </div>

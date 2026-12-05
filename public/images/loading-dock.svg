@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="skyDock" x1="0" y1="0" x2="800" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <linearGradient id="vanBody" x1="360" y1="150" x2="730" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky & Concrete Loading Yard -->
+  <rect width="800" height="450" fill="url(#skyDock)"/>
+  <rect y="310" width="800" height="140" fill="#94A3B8"/>
+  <line x1="0" y1="310" x2="800" y2="310" stroke="#64748B" stroke-width="4"/>
+
+  <!-- Warehouse Building + Loading Dock Bay -->
+  <rect x="28" y="70" width="330" height="240" rx="8" fill="#CBD5E1" stroke="#64748B" stroke-width="3"/>
+  <rect x="52" y="120" width="185" height="190" fill="#334155"/>
+  <!-- Roll-up metal door slats -->
+  <line x1="52" y1="142" x2="237" y2="142" stroke="#475569" stroke-width="3"/>
+  <line x1="52" y1="164" x2="237" y2="164" stroke="#475569" stroke-width="3"/>
+  <line x1="52" y1="186" x2="237" y2="186" stroke="#475569" stroke-width="3"/>
+  <!-- Loading Bay Sign -->
+  <rect x="70" y="84" width="150" height="26" rx="6" fill="#F59E0B"/>
+  <text x="145" y="101" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-size="12" font-weight="800">LOADING DOCK 04</text>
+
+  <!-- Wooden Pallet + Neatly Stacked Shipping Boxes -->
+  <rect x="160" y="346" width="190" height="14" rx="3" fill="#92400E"/>
+  <rect x="172" y="360" width="22" height="10" fill="#78350F"/>
+  <rect x="244" y="360" width="22" height="10" fill="#78350F"/>
+  <rect x="316" y="360" width="22" height="10" fill="#78350F"/>
+
+  <!-- Bottom row boxes -->
+  <rect x="168" y="284" width="84" height="62" rx="4" fill="#D97706" stroke="#92400E" stroke-width="2.5"/>
+  <rect x="200" y="284" width="20" height="14" fill="#FEF3C7"/>
+  <rect x="258" y="284" width="84" height="62" rx="4" fill="#EA580C" stroke="#9A3412" stroke-width="2.5"/>
+  <rect x="290" y="284" width="20" height="14" fill="#FEF3C7"/>
+  <!-- Top row boxes -->
+  <rect x="182" y="224" width="76" height="60" rx="4" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/>
+  <rect x="210" y="224" width="20" height="12" fill="#FEF3C7"/>
+  <rect x="262" y="232" width="72" height="52" rx="4" fill="#D97706" stroke="#92400E" stroke-width="2.5"/>
+  <rect x="290" y="232" width="18" height="12" fill="#FEF3C7"/>
+
+  <!-- Delivery Van parked beside the boxes -->
+  <rect x="392" y="152" width="230" height="170" rx="16" fill="url(#vanBody)" stroke="#475569" stroke-width="3.5"/>
+  <!-- Van Stripe & Branding -->
+  <rect x="394" y="236" width="226" height="24" fill="#4F46E5"/>
+  <text x="506" y="216" text-anchor="middle" fill="#1E293B" font-family="sans-serif" font-size="18" font-weight="800">BRIGHTPATH</text>
+  <text x="506" y="252" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="700">EXPRESS LOGISTICS</text>
+  <!-- Van Cab -->
+  <path d="M622 184 L696 184 C716 184 736 226 742 260 L742 322 L622 322 Z" fill="url(#vanBody)" stroke="#475569" stroke-width="3.5"/>
+  <!-- Cab Window -->
+  <path d="M636 198 L690 198 C705 198 718 228 722 250 L636 250 Z" fill="#7DD3FC" stroke="#475569" stroke-width="2.5"/>
+  <!-- Headlight -->
+  <rect x="728" y="276" width="14" height="18" rx="4" fill="#FBBF24"/>
+  <!-- Wheels -->
+  <circle cx="465" cy="328" r="34" fill="#1E293B"/>
+  <circle cx="465" cy="328" r="16" fill="#94A3B8"/>
+  <circle cx="678" cy="328" r="34" fill="#1E293B"/>
+  <circle cx="678" cy="328" r="16" fill="#94A3B8"/>
+
+  <!-- Yellow safety hazard stripes on floor -->
+  <rect x="368" y="375" width="38" height="8" rx="2" fill="#FBBF24"/>
+  <rect x="422" y="375" width="38" height="8" rx="2" fill="#FBBF24"/>
+  <rect x="476" y="375" width="38" height="8" rx="2" fill="#FBBF24"/>
+
+  <!-- Caption badge -->
+  <rect x="24" y="24" width="235" height="32" rx="16" fill="#0F172A" fill-opacity="0.72"/>
+  <text x="42" y="45" fill="#F8FAFC" font-family="sans-serif" font-size="13" font-weight="600">TOEIC Photo • Loading Dock</text>
+</svg>

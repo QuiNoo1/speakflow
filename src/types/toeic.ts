@@ -1,6 +1,9 @@
 import type {
+  AccentCode,
   DashboardMetrics,
+  InfoScheduleTable,
   PronunciationAssessmentResult,
+  VocabMasteryStatus,
 } from "@/types";
 
 export interface ToeicListeningQuestion {
@@ -9,7 +12,8 @@ export interface ToeicListeningQuestion {
   partLabel: string;
   topic: string;
   audioScript: string;
-  accent: "en-US" | "en-GB";
+  accent: AccentCode;
+  imageUrl?: string;
   question: string;
   options: string[];
   correctIndex: number;
@@ -19,11 +23,18 @@ export interface ToeicListeningQuestion {
 export interface ToeicSpeakingTask {
   id: string;
   partLabel: string;
-  type: "read_aloud" | "describe_picture" | "respond_question" | "propose_solution";
+  type:
+    | "read_aloud"
+    | "describe_picture"
+    | "respond_question"
+    | "respond_info"
+    | "propose_solution"
+    | "express_opinion";
   promptEn: string;
   promptVi: string;
   targetSample: string;
   imageUrl?: string;
+  infoTable?: InfoScheduleTable;
   speakSeconds: number;
 }
 
@@ -33,6 +44,7 @@ export interface ToeicMockExam {
   title: string;
   updatedAt: string;
   source: "weekly-feed" | "ai-generated";
+  format?: "mini" | "standard";
   difficulty: "B1 (550–650)" | "B1+ (600–700)" | "B2 (700+)";
   durationMinutes: number;
   listeningQuestions: ToeicListeningQuestion[];
@@ -93,10 +105,53 @@ export interface ActiveRoadmapState {
   weeks: RoadmapWeekPlan[];
 }
 
+export interface PlacementReviewRecord {
+  takenAt: string;
+  listeningCorrect: number;
+  listeningTotal: number;
+  listeningPct: number;
+  speakingPct: number;
+  listening495: number;
+  speaking200: number;
+  speakingLevel: number;
+  cefr: string;
+  listeningAnswers: Record<string, number>;
+  speakingReviews: {
+    id: string;
+    promptVi: string;
+    transcript: string;
+    score: number;
+    usedDemo: boolean;
+    sampleAnswer: string;
+    summaryFeedback: string;
+  }[];
+}
+
+export interface UserSettings {
+  displayName: string;
+  dailyGoalMinutes: number;
+  defaultAccent: AccentCode;
+}
+
+export interface LearnerActivityStats {
+  streakDays: number;
+  bestStreakDays: number;
+  xpPoints: number;
+  todaySpeakingMinutes: number;
+  weeklySpeakingMinutes: number;
+  weeklyProgress: DashboardMetrics["weeklyProgress"];
+  lastActiveDate: string;
+}
+
 export interface LearnerProfileState {
+  profile: UserSettings;
+  stats: LearnerActivityStats;
   roadmap: ActiveRoadmapState;
+  completedTaskIds: string[];
   toeicHistory: ToeicAttemptRecord[];
   customExams: ToeicMockExam[];
+  vocabMastery: Record<string, VocabMasteryStatus>;
+  lastPlacementReview: PlacementReviewRecord | null;
   lastAutoSyncAt: string;
   dashboardScores: DashboardMetrics["scores"];
 }

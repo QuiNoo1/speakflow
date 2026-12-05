@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   Languages,
   Lightbulb,
   MessageSquareText,
@@ -12,12 +13,21 @@ import {
   Sparkles,
   Volume2,
 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AccentFlag } from "@/components/ui/AccentFlag";
 import { AnswerPolisherCard } from "@/components/speaking/AnswerPolisherCard";
 import { ROLEPLAY_SCENARIOS } from "@/lib/mock-data";
+import { useLearnerStore } from "@/lib/learner-store";
 import {
+  ACCENT_LABELS,
   createSpeechRecognition,
   speakText,
   stopSpeaking,
@@ -36,6 +46,7 @@ interface ChatMessage {
 }
 
 export default function RoleplayPage() {
+  const { recordPracticeActivity } = useLearnerStore();
   const [scenarioId, setScenarioId] = useState<string>(ROLEPLAY_SCENARIOS[0].id);
   const scenario =
     ROLEPLAY_SCENARIOS.find((s) => s.id === scenarioId) || ROLEPLAY_SCENARIOS[0];
@@ -45,6 +56,7 @@ export default function RoleplayPage() {
   const [showHints, setShowHints] = useState<boolean>(false);
   const [inputText, setInputText] = useState<string>("");
   const [isListeningMic, setIsListeningMic] = useState<boolean>(false);
+  const [micNotice, setMicNotice] = useState<string | null>(null);
   const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
   const [turnIndex, setTurnIndex] = useState<number>(0);
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
@@ -53,7 +65,6 @@ export default function RoleplayPage() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
-  // Initialize scenario opening message
   useEffect(() => {
     stopSpeaking();
     const opening: ChatMessage = {
@@ -67,6 +78,7 @@ export default function RoleplayPage() {
     setSuggestedReplies(scenario.openingMessage.suggestedReplies);
     setShowHints(false);
     setInputText("");
+    setMicNotice(null);
     setTurnIndex(0);
     setIsCompleted(false);
     setLatestPolished([]);
@@ -83,6 +95,7 @@ export default function RoleplayPage() {
   };
 
   const handleToggleVoiceInput = () => {
+    setMicNotice(null);
     if (isListeningMic) {
       recognitionRef.current?.stop();
       setIsListeningMic(false);
@@ -91,9 +104,8 @@ export default function RoleplayPage() {
 
     const rec = createSpeechRecognition("en-US");
     if (!rec) {
-      // Fallback: fill the first suggested reply so user can test immediately
-      setInputText(
-        suggestedReplies[0] || "Thank you! Could you tell me more about the timeline?"
+      setMicNotice(
+        "Trình duyệt này chưa hỗ trợ thu âm Web Speech API. Bạn hãy gõ câu trả lời tiếng Anh vào ô chat hoặc bấm Gợi ý câu trả lời bên trên."
       );
       return;
     }
@@ -112,8 +124,19 @@ export default function RoleplayPage() {
       setInputText(spoken);
     };
     rec.onend = () => setIsListeningMic(false);
-    rec.onerror = () => setIsListeningMic(false);
-    rec.start();
+    rec.onerror = (ev) => {
+      setIsListeningMic(false);
+      setMicNotice(
+        ev.error === "not-allowed"
+          ? "Chưa cấp quyền Micro cho trình duyệt. Bạn có thể gõ câu trả lời tiếng Anh vào ô bên dưới."
+          : "Chưa thu được giọng nói từ micro. Bạn hãy thử nói lại hoặc gõ trực tiếp."
+      );
+    };
+    try {
+      rec.start();
+    } catch {
+      setIsListeningMic(false);
+    }
   };
 
   const handleSendMessage = async (textOverride?: string) => {
@@ -122,6 +145,7 @@ export default function RoleplayPage() {
 
     stopSpeaking();
     setInputText("");
+    setMicNotice(null);
     setShowHints(false);
 
     const userMsg: ChatMessage = {
@@ -164,9 +188,17 @@ export default function RoleplayPage() {
         setLatestPolished(data.polishedSuggestions || []);
         setSuggestedReplies(data.suggestedReplies || []);
         setTurnIndex((t) => t + 1);
-        setIsCompleted(Boolean(data.isCompleted));
 
-        // Automatically speak AI reply aloud
+        const doneNow = Boolean(data.isCompleted);
+        setIsCompleted(doneNow);
+        if (doneNow) {
+          recordPracticeActivity({
+            xp: 70,
+            speakingMinutes: 5,
+            fluencyScore: 84,
+          });
+        }
+
         speakText({ text: data.replyEn, accent: scenario.accent, rate: 0.98 });
       }
     } finally {
@@ -184,24 +216,25 @@ export default function RoleplayPage() {
     <div className="space-y-6">
       {/* Page Header */}
       <div>
-        <div className="flex items-center gap-2 mb-1.5">
+        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
           <Badge variant="success">AI Role-play Partner</Badge>
-          <Badge variant="default">3 kịch bản thực tế • TTS + Answer Polisher</Badge>
+          <Badge variant="default">5 kịch bản công sở đa giọng US/UK/AU/CA</Badge>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
           AI Hội thoại đóng vai thực tế
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Nói chuyện trực tiếp bằng giọng nói với AI. Hỗ trợ nghe giọng đọc tự nhiên, Dịch nhanh khi nghe chưa kịp, Gợi ý câu trả lời và Nâng cấp câu chuẩn B2 sau mỗi lượt nói.
+          Luyện giao tiếp 1-1 bằng giọng nói với AI. Hỗ trợ nghe giọng đọc tự nhiên, Dịch nhanh, Gợi ý câu trả lời và Nâng cấp câu chuẩn B2 sau mỗi lượt nói.
         </p>
       </div>
 
-      {/* 3 Scenario Selector Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {/* 5 Scenario Selector Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {ROLEPLAY_SCENARIOS.map((sc) => {
           const active = sc.id === scenario.id;
           return (
             <button
+              type="button"
               key={sc.id}
               onClick={() => setScenarioId(sc.id)}
               className={cn(
@@ -214,16 +247,19 @@ export default function RoleplayPage() {
               <div className="h-11 w-11 rounded-2xl bg-muted flex items-center justify-center text-2xl shrink-0">
                 {sc.aiAvatarEmoji}
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <Badge variant={active ? "default" : "secondary"}>{sc.difficulty}</Badge>
-                  <span className="text-[11px] font-semibold text-muted-foreground truncate">
-                    {sc.accent === "en-GB" ? "Anh-Anh" : "Anh-Mỹ"}
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+                    <AccentFlag accent={sc.accent} />
+                    {ACCENT_LABELS[sc.accent].short}
                   </span>
                 </div>
-                <p className="text-sm font-bold leading-snug mt-1">{sc.vietnameseTitle}</p>
-                <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                  Đóng vai: {sc.aiName} ({sc.aiRole})
+                <p className="text-sm font-bold leading-snug mt-1">
+                  {sc.vietnameseTitle}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
+                  {sc.aiName} • {sc.aiRole}
                 </p>
               </div>
             </button>
@@ -231,19 +267,20 @@ export default function RoleplayPage() {
         })}
       </div>
 
-      {/* Main Split Studio: Voice Chat + Live Answer Polisher */}
+      {/* Main Split Studio */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Chat Room */}
         <Card className="lg:col-span-7 flex flex-col overflow-hidden">
           <CardHeader className="border-b border-border/70 bg-muted/30 py-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-2xl bg-primary/15 flex items-center justify-center text-xl">
                   {scenario.aiAvatarEmoji}
                 </div>
                 <div>
                   <CardTitle className="text-base">{scenario.aiName}</CardTitle>
-                  <CardDescription className="text-xs">{scenario.aiRole}</CardDescription>
+                  <CardDescription className="text-xs">
+                    {scenario.aiRole} • {ACCENT_LABELS[scenario.accent].label}
+                  </CardDescription>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -252,7 +289,9 @@ export default function RoleplayPage() {
                   variant="soft"
                   onClick={() =>
                     speakText({
-                      text: messages[messages.length - 1]?.en || scenario.openingMessage.en,
+                      text:
+                        messages[messages.length - 1]?.en ||
+                        scenario.openingMessage.en,
                       accent: scenario.accent,
                     })
                   }
@@ -267,7 +306,7 @@ export default function RoleplayPage() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground pt-2 leading-relaxed">
-              📌 <strong>Bối cảnh:</strong> {scenario.contextVi}
+              <strong>Bối cảnh:</strong> {scenario.contextVi}
             </p>
           </CardHeader>
 
@@ -292,24 +331,30 @@ export default function RoleplayPage() {
                   <p className="font-medium">{msg.en}</p>
                   {msg.role === "ai" && msg.showVi && msg.vi && (
                     <p className="mt-2 pt-2 border-t border-border/60 text-xs text-muted-foreground italic">
-                      🇻🇳 {msg.vi}
+                      Dịch: {msg.vi}
                     </p>
                   )}
                 </div>
 
                 {msg.role === "ai" && (
-                  <div className="flex items-center gap-2 px-1">
+                  <div className="flex items-center gap-3 px-1">
                     <button
+                      type="button"
                       onClick={() =>
-                        speakText({ text: msg.en, accent: scenario.accent, rate: 0.96 })
+                        speakText({
+                          text: msg.en,
+                          accent: scenario.accent,
+                          rate: 0.96,
+                        })
                       }
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline py-1"
                     >
                       <Volume2 className="h-3.5 w-3.5" /> Nghe lại
                     </button>
                     <button
+                      type="button"
                       onClick={() => toggleTranslateMessage(msg.id)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground py-1"
                     >
                       <Languages className="h-3.5 w-3.5" />{" "}
                       {msg.showVi ? "Ẩn bản dịch" : "Dịch nhanh"}
@@ -322,14 +367,14 @@ export default function RoleplayPage() {
             {isAiThinking && (
               <div className="inline-flex items-center gap-2 rounded-2xl bg-muted px-4 py-2.5 text-xs text-muted-foreground">
                 <Sparkles className="h-3.5 w-3.5 animate-spin text-primary" />
-                {scenario.aiName} đang phản hồi & phân tích câu nói của bạn...
+                {scenario.aiName} đang phản hồi &amp; phân tích câu nói của bạn...
               </div>
             )}
 
             {isCompleted && (
               <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center space-y-2">
                 <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                  🎉 Hoàn thành tình huống hội thoại! (+70 XP)
+                  Hoàn thành tình huống hội thoại! (+70 XP • +5 phút nói)
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Bạn đã xử lý trôi chảy toàn bộ tình huống. Hãy xem gợi ý nâng cấp B2 bên phải hoặc chọn kịch bản khác để luyện tiếp.
@@ -341,25 +386,36 @@ export default function RoleplayPage() {
 
           {/* Suggested Replies Drawer + Voice/Text Input */}
           <div className="border-t border-border/70 p-4 bg-card space-y-3">
+            {micNotice && (
+              <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                <span>{micNotice}</span>
+              </div>
+            )}
+
             {suggestedReplies.length > 0 && (
               <div className="space-y-2">
                 <button
+                  type="button"
                   onClick={() => setShowHints((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline py-1"
                 >
                   <Lightbulb className="h-3.5 w-3.5" />
-                  {showHints ? "Ẩn gợi ý câu trả lời" : "Bí từ? Bấm xem Gợi ý câu trả lời"}
+                  {showHints
+                    ? "Ẩn gợi ý câu trả lời"
+                    : "Bí từ? Bấm xem Gợi ý câu trả lời"}
                 </button>
 
                 {showHints && (
                   <div className="space-y-1.5">
                     {suggestedReplies.map((hint, idx) => (
                       <button
+                        type="button"
                         key={idx}
                         onClick={() => handleSendMessage(hint)}
-                        className="w-full text-left rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-2 text-xs font-medium text-foreground transition-colors"
+                        className="w-full text-left rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-2.5 text-xs font-medium text-foreground transition-colors"
                       >
-                        💬 {hint}
+                        {hint}
                       </button>
                     ))}
                   </div>
@@ -369,8 +425,10 @@ export default function RoleplayPage() {
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={handleToggleVoiceInput}
                 disabled={isCompleted}
+                aria-label="Bấm để nói bằng giọng nói"
                 title="Bấm để nói bằng giọng nói"
                 className={cn(
                   "h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 transition-all shadow-sm",
@@ -379,11 +437,16 @@ export default function RoleplayPage() {
                     : "bg-primary text-primary-foreground hover:bg-primary/90"
                 )}
               >
-                {isListeningMic ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                {isListeningMic ? (
+                  <MicOff className="h-5 w-5" />
+                ) : (
+                  <Mic className="h-5 w-5" />
+                )}
               </button>
 
               <input
                 type="text"
+                aria-label="Nhập câu trả lời tiếng Anh"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={(e) => {
@@ -399,6 +462,8 @@ export default function RoleplayPage() {
               />
 
               <Button
+                type="button"
+                aria-label="Gửi câu trả lời"
                 onClick={() => handleSendMessage()}
                 disabled={!inputText.trim() || isAiThinking || isCompleted}
                 className="h-11 rounded-2xl px-4"
@@ -419,11 +484,11 @@ export default function RoleplayPage() {
                 <div className="mx-auto h-11 w-11 rounded-2xl bg-indigo-500/12 text-primary flex items-center justify-center">
                   <MessageSquareText className="h-5 w-5" />
                 </div>
-                <h3 className="font-bold text-sm">
+                <h2 className="font-bold text-sm">
                   AI Answer Polisher sẽ xuất hiện sau lượt nói đầu tiên
-                </h3>
+                </h2>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Mỗi khi bạn trả lời {scenario.aiName}, AI sẽ đề xuất ngay 2 phiên bản diễn đạt tự nhiên & chuyên nghiệp hơn ở trình độ B1+ và B2 để bạn nghe và nhại lại.
+                  Mỗi khi bạn trả lời {scenario.aiName}, AI sẽ đề xuất ngay 2 phiên bản diễn đạt tự nhiên &amp; chuyên nghiệp hơn ở trình độ B1+ và B2 để bạn nghe và nhại lại.
                 </p>
               </CardContent>
             </Card>
@@ -431,7 +496,9 @@ export default function RoleplayPage() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Mục tiêu tình huống</CardTitle>
+              <CardTitle as="h3" className="text-sm">
+                Mục tiêu tình huống
+              </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground leading-relaxed">
               {scenario.objectiveVi}

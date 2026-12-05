@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { LearnerStoreProvider } from "@/lib/learner-store";
 import { AppShell } from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
   title: "SpeakFlow AI — Luyện Nghe & Nói Tiếng Anh B1 / TOEIC 600+",
   description:
-    "Nền tảng EdTech luyện tiếng Anh chuyên sâu 2 kỹ năng Listening & Speaking trình độ B1 / TOEIC 600+ tích hợp AI chấm điểm phát âm chi tiết và hội thoại đóng vai.",
+    "Nền tảng EdTech luyện tiếng Anh chuyên sâu 2 kỹ năng Listening & Speaking trình độ B1 / TOEIC 600+ tích hợp AI chấm điểm phát âm chi tiết, đề thi thử chuẩn ETS và hội thoại đóng vai.",
 };
 
 export default function RootLayout({
@@ -26,7 +27,9 @@ export default function RootLayout({
       </head>
       <body className="font-sans min-h-screen">
         <ThemeProvider>
-          <AppShell>{children}</AppShell>
+          <LearnerStoreProvider>
+            <AppShell>{children}</AppShell>
+          </LearnerStoreProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -74,11 +74,12 @@ export function ProgressCharts({ metrics }: ProgressChartsProps) {
             Theo dõi sát tiến trình Phát âm, Trôi chảy, Nghe hiểu và Từ vựng (7 ngày gần nhất)
           </CardDescription>
         </div>
-        <div className="inline-flex rounded-xl bg-muted p-1 self-start">
+        <div className="inline-flex rounded-xl bg-muted p-1 self-start shrink-0">
           <button
+            type="button"
             onClick={() => setChartView("trend")}
             className={cn(
-              "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
+              "px-3 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap",
               chartView === "trend"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -87,9 +88,10 @@ export function ProgressCharts({ metrics }: ProgressChartsProps) {
             Xu hướng tuần
           </button>
           <button
+            type="button"
             onClick={() => setChartView("radar")}
             className={cn(
-              "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
+              "px-3 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap",
               chartView === "radar"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"

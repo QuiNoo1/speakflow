@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="lobbyWall" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="deskWood" x1="120" y1="265" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="logoPanel" x1="250" y1="55" x2="550" y2="145" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Lobby background & floor -->
+  <rect width="800" height="450" fill="url(#lobbyWall)"/>
+  <rect y="355" width="800" height="95" fill="#CBD5E1"/>
+
+  <!-- Back wall company sign -->
+  <rect x="240" y="55" width="320" height="86" rx="14" fill="url(#logoPanel)"/>
+  <text x="400" y="96" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="22" font-weight="800">HORIZON TOWER</text>
+  <text x="400" y="122" text-anchor="middle" fill="#E0E7FF" font-family="sans-serif" font-size="12" font-weight="600">VISITOR RECEPTION &amp; CHECK-IN</text>
+
+  <!-- Tall lobby plant -->
+  <rect x="65" y="275" width="48" height="75" rx="8" fill="#B45309"/>
+  <path d="M89 275 C65 220 55 180 74 162 C88 188 92 228 89 275Z" fill="#059669"/>
+  <path d="M89 275 C115 215 128 185 110 160 C96 190 92 225 89 275Z" fill="#10B981"/>
+  <path d="M89 275 C82 210 84 160 92 140 C99 170 98 220 89 275Z" fill="#34D399"/>
+
+  <!-- Glass elevator doors on right -->
+  <rect x="645" y="95" width="115" height="255" rx="8" fill="#E0F2FE" stroke="#94A3B8" stroke-width="4"/>
+  <line x1="702" y1="95" x2="702" y2="350" stroke="#94A3B8" stroke-width="3"/>
+  <rect x="688" y="72" width="28" height="14" rx="4" fill="#0F172A"/>
+  <text x="702" y="83" text-anchor="middle" fill="#38BDF8" font-family="sans-serif" font-size="10" font-weight="bold">4F</text>
+
+  <!-- Receptionist behind front desk -->
+  <circle cx="295" cy="186" r="24" fill="#FDBA74"/>
+  <path d="M271 184 C271 154 319 154 319 186 C312 170 280 170 271 184Z" fill="#1E293B"/>
+  <path d="M262 220 C262 208 328 208 328 220 L334 282 L256 282 Z" fill="#4F46E5"/>
+  <!-- Receptionist arm handing visitor badge -->
+  <path d="M318 232 L386 250" stroke="#4F46E5" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="392" cy="252" r="6" fill="#FDBA74"/>
+  <!-- Visitor badge card -->
+  <rect x="388" y="242" width="26" height="18" rx="3" fill="#FFFFFF" stroke="#0EA5E9" stroke-width="2"/>
+  <rect x="392" y="247" width="8" height="8" rx="2" fill="#0EA5E9"/>
+  <line x1="403" y1="249" x2="411" y2="249" stroke="#64748B" stroke-width="2"/>
+  <line x1="403" y1="254" x2="409" y2="254" stroke="#94A3B8" stroke-width="2"/>
+
+  <!-- Reception Front Desk -->
+  <rect x="145" y="268" width="335" height="122" rx="14" fill="url(#deskWood)"/>
+  <rect x="135" y="258" width="355" height="18" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="175" y="302" width="275" height="6" rx="3" fill="#38BDF8" opacity="0.6"/>
+  <!-- Monitor on desk -->
+  <rect x="180" y="212" width="66" height="42" rx="5" fill="#0F172A"/>
+  <rect x="185" y="217" width="56" height="32" rx="3" fill="#BAE6FD"/>
+  <rect x="208" y="254" width="10" height="8" fill="#475569"/>
+
+  <!-- Male visitor standing in front of desk carrying leather briefcase -->
+  <circle cx="515" cy="170" r="24" fill="#FED7AA"/>
+  <path d="M491 168 C491 142 539 142 539 168 C529 156 501 156 491 168Z" fill="#0F172A"/>
+  <!-- Suit & Tie -->
+  <path d="M482 204 C482 194 548 194 548 204 L554 312 L476 312 Z" fill="#334155"/>
+  <polygon points="515,202 509,248 515,258 521,248" fill="#6366F1"/>
+  <!-- Legs -->
+  <rect x="488" y="312" width="22" height="92" rx="6" fill="#1E293B"/>
+  <rect x="520" y="312" width="22" height="92" rx="6" fill="#1E293B"/>
+  <!-- Arm reaching for badge -->
+  <path d="M488 225 L420 250" stroke="#334155" stroke-width="15" stroke-linecap="round"/>
+  <circle cx="416" cy="252" r="6" fill="#FED7AA"/>
+  <!-- Right arm holding leather briefcase -->
+  <path d="M545 225 L574 282" stroke="#334155" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="576" cy="288" r="6" fill="#FED7AA"/>
+  <!-- Leather briefcase -->
+  <rect x="556" y="295" width="62" height="44" rx="7" fill="#92400E" stroke="#78350F" stroke-width="3"/>
+  <path d="M576 295 V287 C576 284 598 284 598 287 V295" stroke="#78350F" stroke-width="3" fill="none"/>
+  <rect x="582" y="311" width="10" height="7" rx="2" fill="#FBBF24"/>
+
+  <!-- Caption badge -->
+  <rect x="24" y="24" width="230" height="32" rx="16" fill="#0F172A" fill-opacity="0.72"/>
+  <text x="42" y="45" fill="#F8FAFC" font-family="sans-serif" font-size="13" font-weight="600">TOEIC Photo • Reception Desk</text>
+</svg>

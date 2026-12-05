@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="confBg" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F3FF"/>
+      <stop offset="100%" stop-color="#E0E7FF"/>
+    </linearGradient>
+    <linearGradient id="projBeam" x1="290" y1="270" x2="115" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Conference Room Background -->
+  <rect width="800" height="450" fill="url(#confBg)"/>
+  <rect y="340" width="800" height="110" fill="#CBD5E1"/>
+
+  <!-- Projection Wall Screen on Left -->
+  <rect x="42" y="72" width="170" height="150" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="4"/>
+  <rect x="60" y="96" width="134" height="12" rx="4" fill="#6366F1"/>
+  <rect x="60" y="122" width="95" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="60" y="140" width="120" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="60" y="164" width="42" height="36" rx="4" fill="#10B981"/>
+  <rect x="114" y="152" width="42" height="48" rx="4" fill="#0EA5E9"/>
+
+  <!-- Projector Light Beam -->
+  <polygon points="295,280 212,84 212,216" fill="url(#projBeam)"/>
+
+  <!-- Woman leaning over to adjust projector -->
+  <circle cx="348" cy="170" r="23" fill="#FDBA74"/>
+  <path d="M325 168 C325 140 371 140 371 170 C363 156 333 156 325 168Z" fill="#1E293B"/>
+  <path d="M320 202 C320 192 376 192 376 202 L384 295 L312 295 Z" fill="#0F766E"/>
+  <!-- Arm adjusting projector lens -->
+  <path d="M324 224 L298 272" stroke="#0F766E" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="294" cy="276" r="6" fill="#FDBA74"/>
+
+  <!-- Two coworkers reviewing printed documents on right -->
+  <circle cx="525" cy="195" r="22" fill="#FED7AA"/>
+  <path d="M503 193 C503 168 547 168 547 193 C539 180 511 180 503 193Z" fill="#334155"/>
+  <path d="M494 226 C494 216 556 216 556 226 L562 295 L488 295 Z" fill="#4F46E5"/>
+
+  <circle cx="645" cy="195" r="22" fill="#FDBA74"/>
+  <path d="M623 193 C623 166 667 166 667 195 C659 180 631 180 623 193Z" fill="#7C2D12"/>
+  <path d="M614 226 C614 216 676 216 676 226 L682 295 L608 295 Z" fill="#2563EB"/>
+
+  <!-- Conference Table -->
+  <path d="M210 292 L715 292 L755 395 L170 395 Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="3"/>
+  <rect x="240" y="395" width="16" height="45" fill="#64748B"/>
+  <rect x="665" y="395" width="16" height="45" fill="#64748B"/>
+
+  <!-- Projector unit on table -->
+  <rect x="275" y="266" width="84" height="36" rx="8" fill="#1E293B"/>
+  <circle cx="288" cy="284" r="10" fill="#38BDF8" stroke="#94A3B8" stroke-width="3"/>
+  <rect x="312" y="274" width="32" height="6" rx="3" fill="#475569"/>
+  <circle cx="346" cy="292" r="3" fill="#10B981"/>
+
+  <!-- Documents & Folders being reviewed by coworkers -->
+  <polygon points="485,314 558,314 568,354 495,354" fill="#FFFFFF" stroke="#6366F1" stroke-width="2"/>
+  <line x1="502" y1="326" x2="546" y2="326" stroke="#94A3B8" stroke-width="2.5"/>
+  <line x1="506" y1="336" x2="550" y2="336" stroke="#94A3B8" stroke-width="2.5"/>
+  <line x1="510" y1="346" x2="540" y2="346" stroke="#94A3B8" stroke-width="2.5"/>
+
+  <polygon points="592,314 665,314 675,354 602,354" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
+  <line x1="608" y1="328" x2="652" y2="328" stroke="#92400E" stroke-width="2.5"/>
+  <line x1="612" y1="340" x2="648" y2="340" stroke="#92400E" stroke-width="2.5"/>
+
+  <!-- Caption badge -->
+  <rect x="24" y="24" width="235" height="32" rx="16" fill="#0F172A" fill-opacity="0.72"/>
+  <text x="42" y="45" fill="#F8FAFC" font-family="sans-serif" font-size="13" font-weight="600">TOEIC Photo • Projector Setup</text>
+</svg>

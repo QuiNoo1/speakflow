@@ -19,13 +19,20 @@ import {
   Target,
   TrendingUp,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { ProgressCharts } from "@/components/dashboard/ProgressCharts";
-import { INITIAL_DASHBOARD_METRICS } from "@/lib/mock-data";
+import { INITIAL_DASHBOARD_METRICS, VOCAB_PHRASES } from "@/lib/mock-data";
 import { useLearnerStore } from "@/lib/learner-store";
+import { getEtsSpeakingLevel } from "@/lib/toeic-bank";
 import { cn } from "@/lib/utils";
 
 const WEEK_DAYS = [
@@ -44,11 +51,21 @@ export default function DashboardPage() {
 
   const liveMetrics = {
     ...INITIAL_DASHBOARD_METRICS,
+    streakDays: state.stats.streakDays,
+    bestStreakDays: state.stats.bestStreakDays,
+    dailyGoalMinutes: state.profile.dailyGoalMinutes,
+    todaySpeakingMinutes: state.stats.todaySpeakingMinutes,
+    weeklySpeakingMinutes: state.stats.weeklySpeakingMinutes,
+    xpPoints: state.stats.xpPoints,
+    weeklyProgress: state.stats.weeklyProgress,
     scores: state.dashboardScores,
   };
 
-  const dailyPct = Math.round(
-    (liveMetrics.todaySpeakingMinutes / liveMetrics.dailyGoalMinutes) * 100
+  const dailyPct = Math.min(
+    100,
+    Math.round(
+      (liveMetrics.todaySpeakingMinutes / Math.max(1, liveMetrics.dailyGoalMinutes)) * 100
+    )
   );
 
   const totalTasks = roadmap.weeks.reduce((sum, w) => sum + w.tasks.length, 0);
@@ -60,6 +77,10 @@ export default function DashboardPage() {
   const currentWeek =
     roadmap.weeks.find((w) => w.tasks.some((t) => !t.done)) || roadmap.weeks[0];
   const latestExam = allExams[0];
+  const etsLevel = getEtsSpeakingLevel(roadmap.estimatedSpeaking200);
+  const masteredVocabCount = Object.values(state.vocabMastery).filter(
+    (s) => s === "mastered"
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -71,37 +92,38 @@ export default function DashboardPage() {
         <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1 text-xs font-semibold">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
               <span>
                 Lộ trình {roadmap.planDays} ngày • {roadmap.currentCefr} • L{" "}
-                {roadmap.estimatedListening495}/495 | S {roadmap.estimatedSpeaking200}/200
+                {roadmap.estimatedListening495}/495 | S {roadmap.estimatedSpeaking200}/200 (Lv.{etsLevel})
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-              Chào Minh! Đề TOEIC mới ({latestExam?.code}) đã sẵn sàng cho bạn thử sức 🔥
+              Chào {state.profile.displayName}! Đề TOEIC mới ({latestExam?.code}) đã sẵn sàng cho bạn thử sức
             </h1>
             <p className="text-indigo-100 text-sm sm:text-base leading-relaxed">
               {roadmap.studyDirectionSummary}
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
-              <Link href="/toeic-test">
-                <Button
-                  size="lg"
-                  className="bg-white text-indigo-700 hover:bg-indigo-50 font-bold shadow-md"
-                >
-                  <ClipboardCheck className="h-4.5 w-4.5" />
-                  Thi thử TOEIC L&S mới nhất
-                </Button>
+              <Link
+                href="/toeic-test"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "bg-white text-indigo-700 hover:bg-indigo-50 font-bold shadow-md"
+                )}
+              >
+                <ClipboardCheck className="h-4.5 w-4.5" />
+                Thi thử TOEIC L&amp;S mới nhất
               </Link>
-              <Link href="/speaking">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-                >
-                  <Mic className="h-4.5 w-4.5" />
-                  Luyện Nói & Chấm Phát Âm AI
-                </Button>
+              <Link
+                href="/speaking"
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "outline" }),
+                  "border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                )}
+              >
+                <Mic className="h-4.5 w-4.5" />
+                Luyện Nói &amp; Chấm Phát Âm AI
               </Link>
             </div>
           </div>
@@ -113,7 +135,9 @@ export default function DashboardPage() {
               <span className="text-emerald-300 font-bold">{dailyPct}%</span>
             </div>
             <div className="flex items-end gap-1.5">
-              <span className="text-3xl font-extrabold">{liveMetrics.todaySpeakingMinutes}</span>
+              <span className="text-3xl font-extrabold">
+                {liveMetrics.todaySpeakingMinutes}
+              </span>
               <span className="text-sm text-indigo-200 mb-1">
                 / {liveMetrics.dailyGoalMinutes} phút
               </span>
@@ -145,17 +169,19 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Top 4 KPI Cards (Now synced with real TOEIC & Roadmap store) */}
+      {/* Top 4 KPI Cards (Live-synced with LearnerStore) */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground">Điểm TOEIC ước tính</p>
-              <p className="text-xl sm:text-2xl font-extrabold mt-1 text-sky-600 dark:text-sky-400">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Điểm TOEIC ước tính
+              </p>
+              <p className="text-lg sm:text-xl font-extrabold mt-1 text-sky-600 dark:text-sky-400 whitespace-nowrap">
                 L {roadmap.estimatedListening495} • S {roadmap.estimatedSpeaking200}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {roadmap.currentCefr}
+              <p className="text-xs text-muted-foreground mt-1 truncate">
+                {roadmap.currentCefr} • Lv.{etsLevel}
               </p>
             </div>
             <div className="h-10 w-10 rounded-2xl bg-sky-500/15 flex items-center justify-center text-sky-500 shrink-0">
@@ -166,12 +192,16 @@ export default function DashboardPage() {
 
         <Card>
           <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground">Chuỗi ngày học</p>
-              <p className="text-2xl sm:text-3xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Chuỗi ngày học
+              </p>
+              <p className="text-2xl sm:text-3xl font-extrabold mt-1 text-amber-600 dark:text-amber-400 whitespace-nowrap">
                 {liveMetrics.streakDays} ngày
               </p>
-              <p className="text-xs text-muted-foreground mt-1">Kỷ lục cá nhân: 19 ngày</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Kỷ lục: {liveMetrics.bestStreakDays} ngày • {masteredVocabCount}/{VOCAB_PHRASES.length} cụm SRS
+              </p>
             </div>
             <div className="h-10 w-10 rounded-2xl bg-amber-500/15 flex items-center justify-center text-amber-500 shrink-0">
               <Flame className="h-5 w-5 fill-amber-500" />
@@ -181,13 +211,16 @@ export default function DashboardPage() {
 
         <Card>
           <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground">Thời lượng đã nói</p>
-              <p className="text-2xl sm:text-3xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Thời lượng đã nói
+              </p>
+              <p className="text-2xl sm:text-3xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                 {liveMetrics.weeklySpeakingMinutes} phút
               </p>
               <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
-                <TrendingUp className="h-3.5 w-3.5" /> +18% tuần này
+                <TrendingUp className="h-3.5 w-3.5 shrink-0" />
+                <span>{liveMetrics.xpPoints.toLocaleString()} XP tích lũy</span>
               </p>
             </div>
             <div className="h-10 w-10 rounded-2xl bg-emerald-500/15 flex items-center justify-center text-emerald-500 shrink-0">
@@ -198,30 +231,34 @@ export default function DashboardPage() {
 
         <Card>
           <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground">Lộ trình hiện tại</p>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Lộ trình hiện tại
+              </p>
               <p className="text-2xl sm:text-3xl font-extrabold mt-1">
                 {roadmapPct}%
               </p>
               <div className="flex items-center gap-1.5 mt-1.5">
                 <button
+                  type="button"
                   onClick={() => switchPlanDays(30)}
                   className={cn(
-                    "text-[11px] font-bold px-2 py-0.5 rounded-md border",
+                    "min-h-[32px] text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors",
                     roadmap.planDays === 30
                       ? "bg-primary text-primary-foreground border-primary"
-                      : "border-border text-muted-foreground"
+                      : "border-border text-muted-foreground hover:text-foreground"
                   )}
                 >
                   30 ngày
                 </button>
                 <button
+                  type="button"
                   onClick={() => switchPlanDays(60)}
                   className={cn(
-                    "text-[11px] font-bold px-2 py-0.5 rounded-md border",
+                    "min-h-[32px] text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors",
                     roadmap.planDays === 60
                       ? "bg-primary text-primary-foreground border-primary"
-                      : "border-border text-muted-foreground"
+                      : "border-border text-muted-foreground hover:text-foreground"
                   )}
                 >
                   60 ngày
@@ -246,8 +283,12 @@ export default function DashboardPage() {
           <Card className="flex-1">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-lg">Lộ trình hiện tại ({currentWeek.phase})</CardTitle>
-                <Badge variant="success">{completedTasks}/{totalTasks} mốc</Badge>
+                <CardTitle className="text-lg">
+                  Lộ trình hiện tại ({currentWeek.phase})
+                </CardTitle>
+                <Badge variant="success">
+                  {completedTasks}/{totalTasks} mốc
+                </Badge>
               </div>
               <CardDescription>{currentWeek.focus}</CardDescription>
 
@@ -269,12 +310,17 @@ export default function DashboardPage() {
               {currentWeek.tasks.map((task) => (
                 <div
                   key={task.id}
-                  className="group flex items-start gap-3 p-3 rounded-2xl border border-border/80 bg-muted/25 hover:bg-accent/60 hover:border-primary/40 transition-all"
+                  className="group flex items-center gap-2 p-2.5 rounded-2xl border border-border/80 bg-muted/25 hover:bg-accent/60 hover:border-primary/40 transition-all"
                 >
                   <button
+                    type="button"
                     onClick={() => toggleRoadmapTask(currentWeek.id, task.id)}
-                    className="mt-0.5 shrink-0"
-                    title="Đánh dấu hoàn thành"
+                    aria-label={
+                      task.done
+                        ? `Bỏ đánh dấu hoàn thành: ${task.label}`
+                        : `Đánh dấu hoàn thành: ${task.label}`
+                    }
+                    className="h-9 w-9 rounded-xl inline-flex items-center justify-center shrink-0 hover:bg-primary/10 transition-colors"
                   >
                     {task.done ? (
                       <CheckCircle2 className="h-5 w-5 text-emerald-500" />
@@ -282,7 +328,10 @@ export default function DashboardPage() {
                       <Circle className="h-5 w-5 text-muted-foreground group-hover:text-primary" />
                     )}
                   </button>
-                  <Link href={task.href} className="flex-1 min-w-0 flex items-center justify-between gap-2">
+                  <Link
+                    href={task.href}
+                    className="flex-1 min-w-0 flex items-center justify-between gap-2 py-1 pr-1"
+                  >
                     <p
                       className={cn(
                         "text-xs sm:text-sm font-bold leading-snug",
@@ -297,23 +346,31 @@ export default function DashboardPage() {
               ))}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                <Link href="/placement">
-                  <Button variant="outline" size="sm" className="w-full justify-between">
-                    <span className="flex items-center gap-1.5">
-                      <Compass className="h-3.5 w-3.5 text-primary" />
-                      Test trình độ & Lộ trình
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
+                <Link
+                  href="/placement"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "default" }),
+                    "w-full justify-between text-xs"
+                  )}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Compass className="h-3.5 w-3.5 text-primary" />
+                    Test &amp; Lộ trình
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-                <Link href="/toeic-test">
-                  <Button variant="soft" size="sm" className="w-full justify-between">
-                    <span className="flex items-center gap-1.5">
-                      <ClipboardCheck className="h-3.5 w-3.5" />
-                      Thi thử TOEIC mới
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
+                <Link
+                  href="/toeic-test"
+                  className={cn(
+                    buttonVariants({ variant: "soft", size: "default" }),
+                    "w-full justify-between text-xs"
+                  )}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <ClipboardCheck className="h-3.5 w-3.5" />
+                    Thi thử TOEIC mới
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </CardContent>
@@ -325,10 +382,10 @@ export default function DashboardPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold tracking-tight">
-            Khu vực luyện tập chuyên sâu (Chỉ Nghe & Nói)
+            Khu vực luyện tập chuyên sâu (Chuẩn TOEIC L&amp;S)
           </h2>
           <span className="text-xs text-muted-foreground hidden sm:inline">
-            Sẵn sàng thi thử TOEIC & thu âm tương tác AI ngay lập tức
+            Đủ Part 1–4 Listening, Speaking Q1–Q11, SRS Từ vựng &amp; AI Role-play
           </span>
         </div>
 
@@ -340,12 +397,14 @@ export default function DashboardPage() {
                   <ClipboardCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <Badge variant="warning" className="mb-2">Tự cập nhật đề</Badge>
+                  <Badge variant="warning" className="mb-2">
+                    Mini &amp; Mở rộng ETS
+                  </Badge>
                   <h3 className="font-bold text-base group-hover:text-amber-600 transition-colors">
-                    Thi thử TOEIC L&S
+                    Thi thử TOEIC L&amp;S
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Cập nhật đề Part 1–4 + Speaking mới tự động, chấm chuẩn 495 & 200 điểm.
+                    Có tranh Part 1, 4 giọng US/UK/AU/CA, chế độ nghe 1 lần &amp; biểu đồ 2 trục.
                   </p>
                 </div>
               </CardContent>
@@ -359,12 +418,14 @@ export default function DashboardPage() {
                   <Mic className="h-5 w-5" />
                 </div>
                 <div>
-                  <Badge variant="default" className="mb-2">AI Chấm từng từ</Badge>
+                  <Badge variant="default" className="mb-2">
+                    Đủ Q1–Q11 ETS
+                  </Badge>
                   <h3 className="font-bold text-base group-hover:text-primary transition-colors">
                     Luyện Nói có hướng dẫn
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Read Aloud, Mô tả tranh & Trả lời nhanh có sóng âm và tô màu IPA từng từ.
+                    7 bài từ Read Aloud, Mô tả tranh, Bảng lịch trình Q8–10 tới Quan điểm Q11.
                   </p>
                 </div>
               </CardContent>
@@ -378,12 +439,14 @@ export default function DashboardPage() {
                   <Headphones className="h-5 w-5" />
                 </div>
                 <div>
-                  <Badge variant="secondary" className="mb-2">Shadowing & Dictation</Badge>
+                  <Badge variant="secondary" className="mb-2">
+                    4 bài Part 2–4
+                  </Badge>
                   <h3 className="font-bold text-base group-hover:text-sky-600 transition-colors">
                     Luyện Nghe chủ động
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Tốc độ 0.75x–1.25x, tua lùi 3s/5s, lặp A-B từng câu kèm Transcript song ngữ.
+                    Shadowing &amp; Dictation đa giọng đọc, tốc độ 0.75x–1.25x, lặp A-B &amp; Quiz.
                   </p>
                 </div>
               </CardContent>
@@ -397,12 +460,14 @@ export default function DashboardPage() {
                   <MessageSquareText className="h-5 w-5" />
                 </div>
                 <div>
-                  <Badge variant="success" className="mb-2">3 kịch bản thực tế</Badge>
+                  <Badge variant="success" className="mb-2">
+                    5 kịch bản công sở
+                  </Badge>
                   <h3 className="font-bold text-base group-hover:text-emerald-600 transition-colors">
                     AI Hội thoại đóng vai
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Phỏng vấn, quán cà phê, báo cáo với sếp — nói giọng nói + Nâng cấp B2.
+                    Phỏng vấn, báo cáo sếp, xử lý khiếu nại &amp; đàm phán + Nâng cấp B2.
                   </p>
                 </div>
               </CardContent>
@@ -416,12 +481,14 @@ export default function DashboardPage() {
                   <BookOpenCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <Badge variant="secondary" className="mb-2">Anh-Mỹ / Anh-Anh</Badge>
+                  <Badge variant="secondary" className="mb-2">
+                    18 cụm • SRS + Quiz
+                  </Badge>
                   <h3 className="font-bold text-base group-hover:text-violet-600 transition-colors">
-                    Mẫu câu & Flashcard
+                    Mẫu câu &amp; Flashcard
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Cụm từ công sở chọn lọc, phát âm US/UK và bấm đọc kiểm tra ngay từng câu.
+                    Đánh dấu đã thuộc/cần ôn, phát âm 3 giọng US/UK/AU và làm Quiz nghe nhanh.
                   </p>
                 </div>
               </CardContent>

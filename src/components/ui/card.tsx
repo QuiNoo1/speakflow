@@ -25,12 +25,17 @@ export function CardHeader({
   );
 }
 
+export interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
+  as?: "h2" | "h3" | "h4";
+}
+
 export function CardTitle({
+  as: Tag = "h2",
   className,
   ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) {
+}: CardTitleProps) {
   return (
-    <h3
+    <Tag
       className={cn("text-base font-bold leading-snug tracking-tight", className)}
       {...props}
     />

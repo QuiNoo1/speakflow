@@ -252,58 +252,15 @@ export function generatePolishedSuggestions(
 ): PolishedOption[] {
   const trimmed = transcript.trim();
   const lower = trimmed.toLowerCase();
+  const ctx = (contextHint || "").toLowerCase();
 
-  if (lower.includes("meeting") || lower.includes("table") || lower.includes("laptop") || lower.includes("picture")) {
-    return [
-      {
-        level: "B1+",
-        style: "Mô tả mạch lạc, tự nhiên",
-        sentence:
-          "In this photo, a group of colleagues are gathered around a glass conference table, reviewing project slides on a large screen.",
-        vietnameseMeaning:
-          "Trong bức ảnh này, một nhóm đồng nghiệp đang quây quần quanh bàn họp kính, cùng xem lại các trang trình chiếu dự án trên màn hình lớn.",
-        whyBetter:
-          "Thay 'sitting at a table looking at screen' bằng cụm động từ tự nhiên hơn: 'gathered around' và 'reviewing project slides'.",
-      },
-      {
-        level: "B2",
-        style: "Chuyên nghiệp chuẩn TOEIC Speaking 160+",
-        sentence:
-          "The scene captures an engaging team briefing in a sunlit office, where the presenter is walking her coworkers through quarterly metrics while they take notes.",
-        vietnameseMeaning:
-          "Khung cảnh ghi lại buổi họp nhóm sôi nổi trong văn phòng tràn ngập ánh sáng, nơi người thuyết trình đang dẫn dắt đồng nghiệp qua các chỉ số quý trong khi họ ghi chú.",
-        whyBetter:
-          "Dùng cụm 'walking someone through' (trình bày chi tiết từng bước) và cấu trúc mệnh đề quan hệ giúp câu giàu hình ảnh và chuyên nghiệp.",
-      },
-    ];
-  }
-
-  if (lower.includes("coffee") || lower.includes("latte") || lower.includes("order") || lower.includes("drink")) {
-    return [
-      {
-        level: "B1+",
-        style: "Lịch sự, tự nhiên như người bản xứ",
-        sentence:
-          "Could I get a medium iced oat latte with less sugar, please? And I'll have it to go.",
-        vietnameseMeaning:
-          "Cho mình một ly latte sữa yến mạch đá cỡ vừa ít đường nhé? Mình mang đi ạ.",
-        whyBetter:
-          "Trong giao tiếp hàng ngày, 'Could I get...' và 'to go' tự nhiên hơn nhiều so với 'I want to buy...'.",
-      },
-      {
-        level: "B2",
-        style: "Linh hoạt & thân thiện",
-        sentence:
-          "I'd love an iced latte with oat milk, slightly sweetened if possible—and could you recommend a light pastry to go with it?",
-        vietnameseMeaning:
-          "Mình muốn một ly latte đá sữa yến mạch, ngọt nhẹ nếu được — và bạn có thể gợi ý một loại bánh ngọt nhẹ ăn kèm không?",
-        whyBetter:
-          "Thêm sắc thái lịch sự 'if possible' và cụm 'to go with it' (ăn/uống kèm) giúp hội thoại trôi chảy hơn.",
-      },
-    ];
-  }
-
-  if (lower.includes("interview") || lower.includes("experience") || lower.includes("strength") || lower.includes("work")) {
+  if (
+    ctx.includes("interview") ||
+    lower.includes("interview") ||
+    lower.includes("experience") ||
+    lower.includes("strength") ||
+    lower.includes("apply")
+  ) {
     return [
       {
         level: "B1+",
@@ -328,7 +285,111 @@ export function generatePolishedSuggestions(
     ];
   }
 
-  if (lower.includes("boss") || lower.includes("progress") || lower.includes("delay") || lower.includes("report") || lower.includes("schedule") || lower.includes("deadline")) {
+  if (
+    ctx.includes("shipment") ||
+    ctx.includes("complaint") ||
+    lower.includes("shipment") ||
+    lower.includes("courier") ||
+    lower.includes("apologize") ||
+    lower.includes("warehouse")
+  ) {
+    return [
+      {
+        level: "B1+",
+        style: "Xin lỗi & đưa giải pháp ngay (B1+)",
+        sentence:
+          "I sincerely apologize for the shipping delay. We are dispatching backup units from our local warehouse via express courier so they arrive before three-thirty today.",
+        vietnameseMeaning:
+          "Tôi thành thật xin lỗi vì sự chậm trễ giao hàng. Chúng tôi đang điều thiết bị dự phòng từ kho nội địa qua chuyển phát hỏa tốc để tới trước 3 giờ 30 chiều nay.",
+        whyBetter:
+          "Kết hợp lời xin lỗi trang trọng ('sincerely apologize') với hành động khắc phục cụ thể và mốc giờ rõ ràng.",
+      },
+      {
+        level: "B2",
+        style: "Xử lý khủng hoảng chuẩn dịch vụ khách hàng B2",
+        sentence:
+          "Please accept our apologies for the disruption to your workshop setup; we have already expedited twenty replacement tablets at no extra cost and will share the live tracking link within fifteen minutes.",
+        vietnameseMeaning:
+          "Mong bạn chấp nhận lời xin lỗi về sự gián đoạn chuẩn bị hội thảo; chúng tôi đã đẩy nhanh giao 20 máy tính bảng thay thế miễn phí và sẽ gửi đường link theo dõi trực tiếp trong 15 phút tới.",
+        whyBetter:
+          "Dùng 'expedited' (đẩy nhanh), 'at no extra cost' (miễn phụ phí) và cam kết minh bạch giúp khôi phục niềm tin khách hàng.",
+      },
+    ];
+  }
+
+  if (
+    ctx.includes("negotiating") ||
+    ctx.includes("renewal") ||
+    lower.includes("discount") ||
+    lower.includes("budget") ||
+    lower.includes("contract") ||
+    lower.includes("renewal")
+  ) {
+    return [
+      {
+        level: "B1+",
+        style: "Đề xuất chiết khấu khéo léo (B1+)",
+        sentence:
+          "We really value your platform, though the new quote is slightly above our budget. Could we discuss a volume discount for an annual commitment?",
+        vietnameseMeaning:
+          "Chúng tôi rất hài lòng với nền tảng của bạn, nhưng báo giá mới hơi vượt ngân sách. Chúng ta có thể trao đổi mức chiết khấu theo số lượng cho gói cam kết năm không?",
+        whyBetter:
+          "Mở đầu ghi nhận tích cực trước khi nêu giới hạn ngân sách ('slightly above our budget') giúp đàm phán mềm mại hơn.",
+      },
+      {
+        level: "B2",
+        style: "Thương lượng win-win chuẩn B2",
+        sentence:
+          "If we can meet halfway with an 8% volume discount and include a complimentary onboarding workshop for our new hires, we are ready to finalize the renewal this week.",
+        vietnameseMeaning:
+          "Nếu hai bên có thể chốt mức giảm 8% theo số lượng kèm một buổi hướng dẫn miễn phí cho nhân viên mới, chúng tôi sẵn sàng ký gia hạn ngay trong tuần này.",
+        whyBetter:
+          "Dùng cấu trúc điều kiện thương lượng ('meet halfway', 'complimentary onboarding workshop', 'finalize the renewal') cực kỳ thuyết phục.",
+      },
+    ];
+  }
+
+  if (
+    ctx.includes("coffee") ||
+    lower.includes("coffee") ||
+    lower.includes("latte") ||
+    lower.includes("order") ||
+    lower.includes("drink")
+  ) {
+    return [
+      {
+        level: "B1+",
+        style: "Lịch sự, tự nhiên như người bản xứ",
+        sentence:
+          "Could I get a medium iced oat latte with less sugar, please? And I'll have it to go.",
+        vietnameseMeaning:
+          "Cho mình một ly latte sữa yến mạch đá cỡ vừa ít đường nhé? Mình mang đi ạ.",
+        whyBetter:
+          "Trong giao tiếp hàng ngày, 'Could I get...' và 'to go' tự nhiên hơn nhiều so với 'I want to buy...'.",
+      },
+      {
+        level: "B2",
+        style: "Linh hoạt & thân thiện",
+        sentence:
+          "I'd love an iced latte with oat milk, slightly sweetened if possible—and could you recommend a light pastry to go with it?",
+        vietnameseMeaning:
+          "Mình muốn một ly latte đá sữa yến mạch, ngọt nhẹ nếu được — và bạn có thể gợi ý một loại bánh ngọt nhẹ ăn kèm không?",
+        whyBetter:
+          "Thêm sắc thái lịch sự 'if possible' và cụm 'to go with it' (ăn/uống kèm) giúp hội thoại trôi chảy hơn.",
+      },
+    ];
+  }
+
+  if (
+    ctx.includes("progress") ||
+    ctx.includes("manager") ||
+    lower.includes("boss") ||
+    lower.includes("progress") ||
+    lower.includes("delay") ||
+    lower.includes("report") ||
+    lower.includes("schedule") ||
+    lower.includes("deadline")
+  ) {
     return [
       {
         level: "B1+",
@@ -349,6 +410,38 @@ export function generatePolishedSuggestions(
           "Dự án nhìn chung đang đúng tiến độ với 80% khối lượng; tuy nhiên, chúng tôi đã phát hiện một nút thắt nhỏ ở khâu kiểm thử và đã phân bổ thêm nhân lực để bảo đảm ra mắt vào thứ Sáu.",
         whyBetter:
           "Cụm từ 'flagged a minor bottleneck' và 'safeguard the launch' thể hiện tư duy giải pháp của nhân sự chuyên nghiệp.",
+      },
+    ];
+  }
+
+  if (
+    lower.includes("meeting") ||
+    lower.includes("table") ||
+    lower.includes("laptop") ||
+    lower.includes("picture") ||
+    lower.includes("photo") ||
+    lower.includes("reception")
+  ) {
+    return [
+      {
+        level: "B1+",
+        style: "Mô tả mạch lạc, tự nhiên",
+        sentence:
+          "In this photo, a group of colleagues are gathered around a glass conference table, reviewing project slides on a large screen.",
+        vietnameseMeaning:
+          "Trong bức ảnh này, một nhóm đồng nghiệp đang quây quần quanh bàn họp kính, cùng xem lại các trang trình chiếu dự án trên màn hình lớn.",
+        whyBetter:
+          "Thay 'sitting at a table looking at screen' bằng cụm động từ tự nhiên hơn: 'gathered around' và 'reviewing project slides'.",
+      },
+      {
+        level: "B2",
+        style: "Chuyên nghiệp chuẩn TOEIC Speaking 160+",
+        sentence:
+          "The scene captures an engaging team briefing in a sunlit office, where the presenter is walking her coworkers through quarterly metrics while they take notes.",
+        vietnameseMeaning:
+          "Khung cảnh ghi lại buổi họp nhóm sôi nổi trong văn phòng tràn ngập ánh sáng, nơi người thuyết trình đang dẫn dắt đồng nghiệp qua các chỉ số quý trong khi họ ghi chú.",
+        whyBetter:
+          "Dùng cụm 'walking someone through' (trình bày chi tiết từng bước) và cấu trúc mệnh đề quan hệ giúp câu giàu hình ảnh và chuyên nghiệp.",
       },
     ];
   }

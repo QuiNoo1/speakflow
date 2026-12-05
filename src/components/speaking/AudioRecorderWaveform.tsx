@@ -454,32 +454,39 @@ export function AudioRecorderWaveform({
       </div>
 
       {/* Main Record Button + Action Controls */}
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         {phase === "idle" && (
           <>
-            <Button variant="outline" size="lg" onClick={startPrepTimer}>
-              <Timer className="h-4.5 w-4.5 text-amber-500" />
-              Đếm ngược chuẩn bị ({prepSeconds}s)
+            <Button
+              variant="outline"
+              size="default"
+              onClick={startPrepTimer}
+              className="h-11 rounded-2xl px-4"
+            >
+              <Timer className="h-4 w-4 text-amber-500 shrink-0" />
+              <span>Đếm ngược ({prepSeconds}s)</span>
             </Button>
 
             <div className="relative">
               <button
+                type="button"
                 onClick={startRecording}
-                className="relative z-10 inline-flex items-center gap-2.5 h-14 px-7 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold shadow-lg shadow-indigo-500/30 transition-all active:scale-95"
+                className="relative z-10 inline-flex items-center justify-center gap-2.5 h-12 px-6 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-bold whitespace-nowrap shadow-lg shadow-indigo-500/30 transition-all active:scale-95"
               >
-                <Mic className="h-5 w-5" />
-                Bắt đầu thu âm ngay
+                <Mic className="h-4.5 w-4.5 shrink-0" />
+                <span>Bắt đầu thu âm ngay</span>
               </button>
             </div>
 
             <Button
               variant="soft"
-              size="lg"
+              size="default"
               onClick={runInstantDemo}
               disabled={isEvaluating}
+              className="h-11 rounded-2xl px-4"
             >
-              <Wand2 className="h-4.5 w-4.5" />
-              Thử chấm điểm AI mẫu
+              <Wand2 className="h-4 w-4 shrink-0" />
+              <span>Thử chấm AI mẫu</span>
             </Button>
           </>
         )}
