@@ -42,7 +42,8 @@ import type { PlacementReviewRecord } from "@/types/toeic";
 import { cn, formatTime } from "@/lib/utils";
 
 export default function PlacementPage() {
-  const { state, saveRoadmap, toggleRoadmapTask, switchPlanDays } = useLearnerStore();
+  const { state, saveRoadmap, toggleRoadmapTask, switchPlanDays, addMistakes } =
+    useLearnerStore();
   const roadmap = state.roadmap;
 
   const [tab, setTab] = useState<"roadmap" | "test" | "review">("roadmap");
@@ -232,6 +233,26 @@ export default function PlacementPage() {
       listeningAnswers: { ...listeningAnswers },
       speakingReviews,
     };
+
+    const wrongListening = PLACEMENT_LISTENING.filter(
+      (q) => listeningAnswers[q.id] !== q.correctIndex
+    ).map((q) => ({
+      id: `placement-${q.id}`,
+      source: "Bài Test trình độ (Placement)",
+      skill: "listening" as const,
+      partLabel: q.partLabel,
+      topicTag: "Placement Listening",
+      audioScript: q.audioScript,
+      accent: q.accent,
+      question: q.question,
+      options: q.options,
+      userPickedIndex: listeningAnswers[q.id] ?? null,
+      correctIndex: q.correctIndex,
+      explanationVi: q.explanationVi,
+    }));
+    if (wrongListening.length > 0) {
+      addMistakes(wrongListening);
+    }
 
     saveRoadmap(nextRoadmap, reviewRecord);
     setJustUpdatedBanner(true);

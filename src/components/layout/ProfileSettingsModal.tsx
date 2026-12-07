@@ -43,6 +43,7 @@ export function ProfileSettingsModal({
     state.profile.defaultAccent
   );
   const [targetL, setTargetL] = useState(state.roadmap.targetListening495);
+  const [targetR, setTargetR] = useState(state.roadmap.targetReading495);
   const [targetS, setTargetS] = useState(state.roadmap.targetSpeaking200);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -58,6 +59,7 @@ export function ProfileSettingsModal({
       dailyGoalMinutes: dailyGoal,
       defaultAccent,
       targetListening495: Math.min(495, Math.max(200, Math.round(targetL / 5) * 5)),
+      targetReading495: Math.min(495, Math.max(200, Math.round(targetR / 5) * 5)),
       targetSpeaking200: Math.min(200, Math.max(80, Math.round(targetS / 10) * 10)),
     });
     setNotice("Đã lưu cài đặt hồ sơ học tập!");
@@ -149,13 +151,13 @@ export function ProfileSettingsModal({
           </div>
 
           {/* Target TOEIC Scores */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
             <div className="space-y-1.5">
               <label
                 htmlFor="target-listening"
                 className="text-xs font-bold text-foreground"
               >
-                Mục tiêu Listening (/495)
+                Listening (/495)
               </label>
               <input
                 id="target-listening"
@@ -165,7 +167,25 @@ export function ProfileSettingsModal({
                 step={5}
                 value={targetL}
                 onChange={(e) => setTargetL(Number(e.target.value))}
-                className="w-full h-11 rounded-xl border border-input bg-background px-3.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full h-11 rounded-xl border border-input bg-background px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="target-reading"
+                className="text-xs font-bold text-foreground"
+              >
+                Reading (/495)
+              </label>
+              <input
+                id="target-reading"
+                type="number"
+                min={200}
+                max={495}
+                step={5}
+                value={targetR}
+                onChange={(e) => setTargetR(Number(e.target.value))}
+                className="w-full h-11 rounded-xl border border-input bg-background px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
             <div className="space-y-1.5">
@@ -173,7 +193,7 @@ export function ProfileSettingsModal({
                 htmlFor="target-speaking"
                 className="text-xs font-bold text-foreground"
               >
-                Mục tiêu Speaking (/200)
+                Speaking (/200)
               </label>
               <input
                 id="target-speaking"
@@ -183,7 +203,7 @@ export function ProfileSettingsModal({
                 step={10}
                 value={targetS}
                 onChange={(e) => setTargetS(Number(e.target.value))}
-                className="w-full h-11 rounded-xl border border-input bg-background px-3.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full h-11 rounded-xl border border-input bg-background px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
           </div>

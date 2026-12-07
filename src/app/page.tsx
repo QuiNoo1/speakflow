@@ -3,21 +3,22 @@
 import React from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowRight,
   Award,
   BookOpenCheck,
   CheckCircle2,
   Circle,
   ClipboardCheck,
-  Clock,
   Compass,
+  FileText,
   Flame,
+  GraduationCap,
   Headphones,
   MessageSquareText,
   Mic,
   Sparkles,
   Target,
-  TrendingUp,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -31,6 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { ProgressCharts } from "@/components/dashboard/ProgressCharts";
 import { INITIAL_DASHBOARD_METRICS, VOCAB_PHRASES } from "@/lib/mock-data";
+import { TOEIC_GRAMMAR_LESSONS } from "@/lib/toeic-reading-bank";
 import { useLearnerStore } from "@/lib/learner-store";
 import { getEtsSpeakingLevel } from "@/lib/toeic-bank";
 import { cn } from "@/lib/utils";
@@ -46,7 +48,7 @@ const WEEK_DAYS = [
 ];
 
 export default function DashboardPage() {
-  const { state, allExams, switchPlanDays, toggleRoadmapTask } = useLearnerStore();
+  const { state, switchPlanDays, toggleRoadmapTask } = useLearnerStore();
   const roadmap = state.roadmap;
 
   const liveMetrics = {
@@ -76,15 +78,19 @@ export default function DashboardPage() {
   const roadmapPct = Math.round((completedTasks / Math.max(1, totalTasks)) * 100);
   const currentWeek =
     roadmap.weeks.find((w) => w.tasks.some((t) => !t.done)) || roadmap.weeks[0];
-  const latestExam = allExams[0];
+
   const etsLevel = getEtsSpeakingLevel(roadmap.estimatedSpeaking200);
+  const totalLR990 = roadmap.estimatedListening495 + roadmap.estimatedReading495;
+  const targetLR990 = roadmap.targetListening495 + roadmap.targetReading495;
   const masteredVocabCount = Object.values(state.vocabMastery).filter(
     (s) => s === "mastered"
   ).length;
+  const unresolvedMistakes = state.mistakes.filter((m) => !m.resolved).length;
+  const grammarDone = state.completedGrammarIds.length;
 
   return (
     <div className="space-y-6">
-      {/* Hero Banner */}
+      {/* Hero Banner — Unified TOEIC 990 L&R + Speaking 200 */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-700 text-white p-6 sm:p-8 shadow-lg shadow-indigo-500/20">
         <div className="absolute -right-12 -top-12 h-56 w-56 rounded-full bg-white/10 blur-2xl pointer-events-none" />
         <div className="absolute right-20 -bottom-16 h-44 w-44 rounded-full bg-emerald-400/20 blur-2xl pointer-events-none" />
@@ -94,17 +100,17 @@ export default function DashboardPage() {
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1 text-xs font-semibold">
               <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
               <span>
-                Lộ trình {roadmap.planDays} ngày • {roadmap.currentCefr} • L{" "}
-                {roadmap.estimatedListening495}/495 | S {roadmap.estimatedSpeaking200}/200 (Lv.{etsLevel})
+                TOEIC L&amp;R {totalLR990}/990 (Mục tiêu {targetLR990}) • Speaking{" "}
+                {roadmap.estimatedSpeaking200}/200 (Lv.{etsLevel})
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-              Chào {state.profile.displayName}! Đề TOEIC mới ({latestExam?.code}) đã sẵn sàng cho bạn thử sức
+              Chào {state.profile.displayName}! Hôm nay bạn muốn tăng tốc kỹ năng TOEIC nào?
             </h1>
             <p className="text-indigo-100 text-sm sm:text-base leading-relaxed">
               {roadmap.studyDirectionSummary}
             </p>
-            <div className="flex flex-wrap gap-3 pt-1">
+            <div className="flex flex-wrap gap-2.5 pt-1">
               <Link
                 href="/toeic-test"
                 className={cn(
@@ -113,17 +119,27 @@ export default function DashboardPage() {
                 )}
               >
                 <ClipboardCheck className="h-4.5 w-4.5" />
-                Thi thử TOEIC L&amp;S mới nhất
+                Thi thử TOEIC 990
               </Link>
               <Link
-                href="/speaking"
+                href="/reading"
                 className={cn(
                   buttonVariants({ size: "lg", variant: "outline" }),
                   "border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                 )}
               >
-                <Mic className="h-4.5 w-4.5" />
-                Luyện Nói &amp; Chấm Phát Âm AI
+                <FileText className="h-4.5 w-4.5" />
+                Luyện Đọc Part 5–7
+              </Link>
+              <Link
+                href="/listening"
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "outline" }),
+                  "border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                )}
+              >
+                <Headphones className="h-4.5 w-4.5" />
+                Nghe 40 MP3 bản xứ
               </Link>
             </div>
           </div>
@@ -131,7 +147,7 @@ export default function DashboardPage() {
           {/* Daily Goal Ring Card */}
           <div className="lg:w-72 rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 p-4 space-y-3 shrink-0">
             <div className="flex items-center justify-between text-xs font-semibold text-indigo-100">
-              <span>Mục tiêu nói hôm nay</span>
+              <span>Mục tiêu học hôm nay</span>
               <span className="text-emerald-300 font-bold">{dailyPct}%</span>
             </div>
             <div className="flex items-end gap-1.5">
@@ -169,19 +185,94 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Top 4 KPI Cards (Live-synced with LearnerStore) */}
+      {/* 3-Step Guided Beginner Learning Path (Anhngu24h + Prep easy-to-learn UX) */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Link
+          href="/grammar"
+          className="group rounded-2xl border border-indigo-500/25 bg-card p-4 hover:border-indigo-500 hover:shadow-sm transition-all flex items-start gap-3.5"
+        >
+          <div className="h-10 w-10 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-extrabold text-sm flex items-center justify-center shrink-0">
+            B1
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-extrabold text-primary">
+                Bước 1 • Nắm chắc nền tảng
+              </p>
+              <Badge variant="secondary">
+                {grammarDone}/{TOEIC_GRAMMAR_LESSONS.length} bài
+              </Badge>
+            </div>
+            <p className="text-sm font-bold mt-0.5 group-hover:text-primary transition-colors">
+              Học 6 chuyên đề Ngữ pháp &amp; Mẹo 5 giây
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Ăn điểm 80% câu Part 5–6 bằng công thức ngắn gọn.
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/reading"
+          className="group rounded-2xl border border-emerald-500/25 bg-card p-4 hover:border-emerald-500 hover:shadow-sm transition-all flex items-start gap-3.5"
+        >
+          <div className="h-10 w-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-extrabold text-sm flex items-center justify-center shrink-0">
+            B2
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                Bước 2 • Luyện sâu từng Part
+              </p>
+              <Badge variant="success">Part 1–7</Badge>
+            </div>
+            <p className="text-sm font-bold mt-0.5 group-hover:text-emerald-600 transition-colors">
+              Luyện Đọc Part 5–7 &amp; 40 MP3 bản xứ
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Chia đôi màn hình, lặp A–B, gạch loại trừ đáp án chuẩn STUDY4.
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/mistakes"
+          className="group rounded-2xl border border-amber-500/30 bg-card p-4 hover:border-amber-500 hover:shadow-sm transition-all flex items-start gap-3.5"
+        >
+          <div className="h-10 w-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-extrabold text-sm flex items-center justify-center shrink-0">
+            B3
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-extrabold text-amber-600 dark:text-amber-400">
+                Bước 3 • Xóa sạch lỗ hổng
+              </p>
+              <Badge variant="warning">{unresolvedMistakes} câu sai</Badge>
+            </div>
+            <p className="text-sm font-bold mt-0.5 group-hover:text-amber-600 transition-colors">
+              Ôn lại Sổ tay câu sai (+15 XP/câu)
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Mọi câu làm sai tự động gom về để luyện lại đến khi chắc chắn.
+            </p>
+          </div>
+        </Link>
+      </section>
+
+      {/* Top 4 KPI Cards */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-muted-foreground">
-                Điểm TOEIC ước tính
+                Tổng TOEIC L&amp;R
               </p>
-              <p className="text-lg sm:text-xl font-extrabold mt-1 text-sky-600 dark:text-sky-400 whitespace-nowrap">
-                L {roadmap.estimatedListening495} • S {roadmap.estimatedSpeaking200}
+              <p className="text-2xl sm:text-3xl font-extrabold mt-1 text-sky-600 dark:text-sky-400 whitespace-nowrap">
+                {totalLR990}
+                <span className="text-sm font-semibold text-muted-foreground">/990</span>
               </p>
-              <p className="text-xs text-muted-foreground mt-1 truncate">
-                {roadmap.currentCefr} • Lv.{etsLevel}
+              <p className="text-xs text-muted-foreground mt-1 whitespace-nowrap">
+                L {roadmap.estimatedListening495} • R {roadmap.estimatedReading495}
               </p>
             </div>
             <div className="h-10 w-10 rounded-2xl bg-sky-500/15 flex items-center justify-center text-sky-500 shrink-0">
@@ -194,17 +285,18 @@ export default function DashboardPage() {
           <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-muted-foreground">
-                Chuỗi ngày học
+                TOEIC Speaking AI
               </p>
-              <p className="text-2xl sm:text-3xl font-extrabold mt-1 text-amber-600 dark:text-amber-400 whitespace-nowrap">
-                {liveMetrics.streakDays} ngày
+              <p className="text-2xl sm:text-3xl font-extrabold mt-1 text-indigo-600 dark:text-indigo-400 whitespace-nowrap">
+                {roadmap.estimatedSpeaking200}
+                <span className="text-sm font-semibold text-muted-foreground">/200</span>
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Kỷ lục: {liveMetrics.bestStreakDays} ngày • {masteredVocabCount}/{VOCAB_PHRASES.length} cụm SRS
+              <p className="text-xs text-muted-foreground mt-1 truncate">
+                ETS Level {etsLevel} • {roadmap.currentCefr}
               </p>
             </div>
-            <div className="h-10 w-10 rounded-2xl bg-amber-500/15 flex items-center justify-center text-amber-500 shrink-0">
-              <Flame className="h-5 w-5 fill-amber-500" />
+            <div className="h-10 w-10 rounded-2xl bg-indigo-500/15 flex items-center justify-center text-indigo-500 shrink-0">
+              <Mic className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
@@ -213,18 +305,18 @@ export default function DashboardPage() {
           <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-muted-foreground">
-                Thời lượng đã nói
+                Chuỗi học &amp; SRS
               </p>
-              <p className="text-2xl sm:text-3xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                {liveMetrics.weeklySpeakingMinutes} phút
+              <p className="text-2xl sm:text-3xl font-extrabold mt-1 text-amber-600 dark:text-amber-400 whitespace-nowrap">
+                {liveMetrics.streakDays} ngày
               </p>
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
-                <TrendingUp className="h-3.5 w-3.5 shrink-0" />
-                <span>{liveMetrics.xpPoints.toLocaleString()} XP tích lũy</span>
+              <p className="text-xs text-muted-foreground mt-1">
+                {masteredVocabCount}/{VOCAB_PHRASES.length} cụm SRS •{" "}
+                {liveMetrics.xpPoints.toLocaleString()} XP
               </p>
             </div>
-            <div className="h-10 w-10 rounded-2xl bg-emerald-500/15 flex items-center justify-center text-emerald-500 shrink-0">
-              <Clock className="h-5 w-5" />
+            <div className="h-10 w-10 rounded-2xl bg-amber-500/15 flex items-center justify-center text-amber-500 shrink-0">
+              <Flame className="h-5 w-5 fill-amber-500" />
             </div>
           </CardContent>
         </Card>
@@ -265,7 +357,7 @@ export default function DashboardPage() {
                 </button>
               </div>
             </div>
-            <div className="h-10 w-10 rounded-2xl bg-indigo-500/15 flex items-center justify-center text-indigo-500 shrink-0">
+            <div className="h-10 w-10 rounded-2xl bg-emerald-500/15 flex items-center justify-center text-emerald-500 shrink-0">
               <Target className="h-5 w-5" />
             </div>
           </CardContent>
@@ -279,12 +371,11 @@ export default function DashboardPage() {
         </div>
 
         <div className="lg:col-span-5 flex flex-col gap-6">
-          {/* Active Personalized Roadmap Card */}
           <Card className="flex-1">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-lg">
-                  Lộ trình hiện tại ({currentWeek.phase})
+                  Study Plan ({currentWeek.phase})
                 </CardTitle>
                 <Badge variant="success">
                   {completedTasks}/{totalTasks} mốc
@@ -302,7 +393,6 @@ export default function DashboardPage() {
             </CardHeader>
 
             <CardContent className="space-y-3">
-              {/* Weak areas focus badge */}
               <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
                 <strong>Ưu tiên hiện tại:</strong> {roadmap.weaknesses[0]}
               </div>
@@ -368,7 +458,7 @@ export default function DashboardPage() {
                 >
                   <span className="flex items-center gap-1.5">
                     <ClipboardCheck className="h-3.5 w-3.5" />
-                    Thi thử TOEIC mới
+                    Thi thử TOEIC 990
                   </span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -378,122 +468,121 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Quick Access Feature Hub */}
+      {/* Complete 8-Module TOEIC Hub */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold tracking-tight">
-            Khu vực luyện tập chuyên sâu (Chuẩn TOEIC L&amp;S)
+            Hệ sinh thái luyện thi TOEIC toàn diện (L&amp;R 990 + Speaking 200)
           </h2>
           <span className="text-xs text-muted-foreground hidden sm:inline">
-            Đủ Part 1–4 Listening, Speaking Q1–Q11, SRS Từ vựng &amp; AI Role-play
+            Kết hợp ưu điểm của Prep, STUDY4 và Anhngu24h
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          <Link href="/toeic-test" className="group">
-            <Card className="h-full border-amber-500/35 hover:border-amber-500 hover:shadow-md transition-all">
-              <CardContent className="p-5 space-y-3">
-                <div className="h-11 w-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                  <ClipboardCheck className="h-5 w-5" />
-                </div>
-                <div>
-                  <Badge variant="warning" className="mb-2">
-                    Mini &amp; Mở rộng ETS
-                  </Badge>
-                  <h3 className="font-bold text-base group-hover:text-amber-600 transition-colors">
-                    Thi thử TOEIC L&amp;S
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Có tranh Part 1, 4 giọng US/UK/AU/CA, chế độ nghe 1 lần &amp; biểu đồ 2 trục.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/speaking" className="group">
-            <Card className="h-full hover:border-indigo-500/50 hover:shadow-md transition-all">
-              <CardContent className="p-5 space-y-3">
-                <div className="h-11 w-11 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                  <Mic className="h-5 w-5" />
-                </div>
-                <div>
-                  <Badge variant="default" className="mb-2">
-                    Đủ Q1–Q11 ETS
-                  </Badge>
-                  <h3 className="font-bold text-base group-hover:text-primary transition-colors">
-                    Luyện Nói có hướng dẫn
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    7 bài từ Read Aloud, Mô tả tranh, Bảng lịch trình Q8–10 tới Quan điểm Q11.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/listening" className="group">
-            <Card className="h-full hover:border-sky-500/50 hover:shadow-md transition-all">
-              <CardContent className="p-5 space-y-3">
-                <div className="h-11 w-11 rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-                  <Headphones className="h-5 w-5" />
-                </div>
-                <div>
-                  <Badge variant="secondary" className="mb-2">
-                    40 Track Audio thật + 4 bài AI
-                  </Badge>
-                  <h3 className="font-bold text-base group-hover:text-sky-600 transition-colors">
-                    Luyện Nghe chủ động
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    40 file MP3 TOEIC Starter Unit 1–10 giọng bản xứ, lặp A-B theo giây &amp; Shadowing/Dictation.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/roleplay" className="group">
-            <Card className="h-full hover:border-emerald-500/50 hover:shadow-md transition-all">
-              <CardContent className="p-5 space-y-3">
-                <div className="h-11 w-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                  <MessageSquareText className="h-5 w-5" />
-                </div>
-                <div>
-                  <Badge variant="success" className="mb-2">
-                    5 kịch bản công sở
-                  </Badge>
-                  <h3 className="font-bold text-base group-hover:text-emerald-600 transition-colors">
-                    AI Hội thoại đóng vai
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Phỏng vấn, báo cáo sếp, xử lý khiếu nại &amp; đàm phán + Nâng cấp B2.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/vocabulary" className="group">
-            <Card className="h-full hover:border-violet-500/50 hover:shadow-md transition-all">
-              <CardContent className="p-5 space-y-3">
-                <div className="h-11 w-11 rounded-2xl bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center">
-                  <BookOpenCheck className="h-5 w-5" />
-                </div>
-                <div>
-                  <Badge variant="secondary" className="mb-2">
-                    18 cụm • SRS + Quiz
-                  </Badge>
-                  <h3 className="font-bold text-base group-hover:text-violet-600 transition-colors">
-                    Mẫu câu &amp; Flashcard
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Đánh dấu đã thuộc/cần ôn, phát âm 3 giọng US/UK/AU và làm Quiz nghe nhanh.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              href: "/grammar",
+              icon: GraduationCap,
+              iconClass: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400",
+              badge: "6 chuyên đề + Mini-Quiz",
+              badgeVariant: "default" as const,
+              title: "Ngữ pháp & Mẹo TOEIC",
+              desc: "Công thức 1 dòng + mẹo nhận diện 5 giây cho 80% câu hỏi Part 5–6.",
+            },
+            {
+              href: "/reading",
+              icon: FileText,
+              iconClass: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+              badge: "30 câu Part 5–6–7",
+              badgeVariant: "success" as const,
+              title: "Luyện Đọc (Part 5–7)",
+              desc: "Chọn luyện từng Part, chia đôi màn hình, gắn cờ & gạch bỏ đáp án sai.",
+            },
+            {
+              href: "/listening",
+              icon: Headphones,
+              iconClass: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
+              badge: "40 MP3 thật + 4 bài AI",
+              badgeVariant: "secondary" as const,
+              title: "Luyện Nghe chủ động",
+              desc: "40 track TOEIC Starter giọng bản xứ, lặp A–B theo giây & Shadowing.",
+            },
+            {
+              href: "/toeic-test",
+              icon: ClipboardCheck,
+              iconClass: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+              badge: "L&R 990 + Speaking 200",
+              badgeVariant: "warning" as const,
+              title: "Thi thử TOEIC chuẩn ETS",
+              desc: "Đủ Part 1–7, tranh Part 1, 4 giọng US/UK/AU/CA & chế độ nghe 1 lần.",
+            },
+            {
+              href: "/speaking",
+              icon: Mic,
+              iconClass: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
+              badge: "Đủ Q1–Q11 ETS",
+              badgeVariant: "default" as const,
+              title: "Luyện Nói AI chấm IPA",
+              desc: "7 dạng từ Read Aloud, Mô tả tranh, Bảng lịch trình tới Nêu quan điểm.",
+            },
+            {
+              href: "/roleplay",
+              icon: MessageSquareText,
+              iconClass: "bg-teal-500/15 text-teal-600 dark:text-teal-400",
+              badge: "5 kịch bản công sở",
+              badgeVariant: "success" as const,
+              title: "AI Hội thoại đóng vai",
+              desc: "Phỏng vấn, báo cáo sếp, xử lý khiếu nại & đàm phán + Nâng cấp B2.",
+            },
+            {
+              href: "/vocabulary",
+              icon: BookOpenCheck,
+              iconClass: "bg-purple-500/15 text-purple-600 dark:text-purple-400",
+              badge: "18 cụm • SRS + Quiz",
+              badgeVariant: "secondary" as const,
+              title: "Từ vựng & Flashcard SRS",
+              desc: "Theo dõi trạng thái Đã thuộc/Cần ôn, giọng US/UK/AU & Quiz nghe.",
+            },
+            {
+              href: "/mistakes",
+              icon: AlertCircle,
+              iconClass: "bg-rose-500/15 text-rose-600 dark:text-rose-400",
+              badge: `${unresolvedMistakes} câu cần ôn`,
+              badgeVariant: "warning" as const,
+              title: "Sổ tay câu sai",
+              desc: "Tự động lưu mọi câu làm sai Nghe & Đọc để làm lại đến khi khắc phục.",
+            },
+          ].map((hub) => {
+            const Icon = hub.icon;
+            return (
+              <Link key={hub.href} href={hub.href} className="group">
+                <Card className="h-full hover:border-primary/50 hover:shadow-md transition-all">
+                  <CardContent className="p-5 space-y-3">
+                    <div
+                      className={cn(
+                        "h-11 w-11 rounded-2xl flex items-center justify-center",
+                        hub.iconClass
+                      )}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <Badge variant={hub.badgeVariant} className="mb-2">
+                        {hub.badge}
+                      </Badge>
+                      <h3 className="font-bold text-base group-hover:text-primary transition-colors">
+                        {hub.title}
+                      </h3>
+                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                        {hub.desc}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            );
+          })}
         </div>
       </section>
     </div>

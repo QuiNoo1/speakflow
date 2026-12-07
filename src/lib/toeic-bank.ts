@@ -5,6 +5,7 @@ import type {
   ToeicMockExam,
   ToeicSpeakingTask,
 } from "@/types/toeic";
+import { TOEIC_READING_QUESTIONS } from "@/lib/toeic-reading-bank";
 
 /**
  * Official ETS TOEIC Speaking Proficiency Level mapping (0 - 200 -> Level 1 - 8)
@@ -427,6 +428,46 @@ export const TOEIC_SPEAKING_POOL: ToeicSpeakingTask[] = [
 // Curated Weekly Auto-Updated TOEIC L&S Exams Feed
 export const WEEKLY_TOEIC_EXAMS: ToeicMockExam[] = [
   {
+    id: "exam-2026-lr990-01",
+    code: "TOEIC-LR990-2026-01",
+    title: "Đề Thi thử TOEIC 990 (L&R + Speaking) — Đủ Part 1–7 chuẩn ETS",
+    updatedAt: "07/12/2026 (Đề 990 mới nhất)",
+    source: "weekly-feed",
+    format: "lr990",
+    difficulty: "B1+ (600–700)",
+    durationMinutes: 25,
+    listeningQuestions: [
+      TOEIC_LISTENING_POOL[0],
+      TOEIC_LISTENING_POOL[1],
+      TOEIC_LISTENING_POOL[4],
+      TOEIC_LISTENING_POOL[5],
+      TOEIC_LISTENING_POOL[8],
+      TOEIC_LISTENING_POOL[9],
+      TOEIC_LISTENING_POOL[12],
+      TOEIC_LISTENING_POOL[13],
+    ],
+    readingQuestions: [
+      TOEIC_READING_QUESTIONS[0],
+      TOEIC_READING_QUESTIONS[1],
+      TOEIC_READING_QUESTIONS[2],
+      TOEIC_READING_QUESTIONS[3],
+      TOEIC_READING_QUESTIONS[4],
+      TOEIC_READING_QUESTIONS[5],
+      TOEIC_READING_QUESTIONS[12],
+      TOEIC_READING_QUESTIONS[13],
+      TOEIC_READING_QUESTIONS[14],
+      TOEIC_READING_QUESTIONS[15],
+      TOEIC_READING_QUESTIONS[20],
+      TOEIC_READING_QUESTIONS[21],
+      TOEIC_READING_QUESTIONS[22],
+    ],
+    speakingTasks: [
+      TOEIC_SPEAKING_POOL[0],
+      TOEIC_SPEAKING_POOL[2],
+      TOEIC_SPEAKING_POOL[5],
+    ],
+  },
+  {
     id: "exam-2026-w49",
     code: "TOEIC-LS-2026-W49",
     title: "Đề chuẩn TOEIC L&S Tuần 49 — Giao tiếp Công sở & Dự án (Mini)",
@@ -624,6 +665,7 @@ export function convertToToeicScores(
 export function buildPersonalizedRoadmap(params: {
   sourceLabel: string;
   listening495: number;
+  reading495?: number;
   speaking200: number;
   cefr: string;
   goalType: "office" | "toeic";
@@ -634,6 +676,7 @@ export function buildPersonalizedRoadmap(params: {
   const {
     sourceLabel,
     listening495,
+    reading495 = 310,
     speaking200,
     cefr,
     goalType,
@@ -680,6 +723,10 @@ export function buildPersonalizedRoadmap(params: {
   const targetListening495 = Math.min(
     495,
     Math.max(350, Math.round((listening495 + 75) / 5) * 5)
+  );
+  const targetReading495 = Math.min(
+    495,
+    Math.max(350, Math.round((reading495 + 80) / 5) * 5)
   );
   const targetSpeaking200 = Math.min(
     200,
@@ -852,8 +899,10 @@ export function buildPersonalizedRoadmap(params: {
     sourceLabel,
     currentCefr: cefr,
     estimatedListening495: listening495,
+    estimatedReading495: reading495,
     estimatedSpeaking200: speaking200,
     targetListening495,
+    targetReading495,
     targetSpeaking200,
     goalType,
     planDays,

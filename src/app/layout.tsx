@@ -5,9 +5,9 @@ import { LearnerStoreProvider } from "@/lib/learner-store";
 import { AppShell } from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
-  title: "SpeakFlow AI — Luyện Nghe & Nói Tiếng Anh B1 / TOEIC 600+",
+  title: "SpeakFlow AI — Luyện Thi TOEIC 990 L&R & Speaking AI Toàn Diện",
   description:
-    "Nền tảng EdTech luyện tiếng Anh chuyên sâu 2 kỹ năng Listening & Speaking trình độ B1 / TOEIC 600+ tích hợp AI chấm điểm phát âm chi tiết, đề thi thử chuẩn ETS và hội thoại đóng vai.",
+    "Nền tảng luyện thi TOEIC toàn diện kết hợp Ngữ pháp & Mẹo 5 giây, Luyện Đọc Part 5–7, 40 Track Audio TOEIC Starter giọng bản xứ, Luyện Nói AI Q1–Q11, Sổ tay câu sai và Thi thử chuẩn ETS.",
 };
 
 export default function RootLayout({

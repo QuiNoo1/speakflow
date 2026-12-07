@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   Clock,
   Compass,
+  FileText,
   Headphones,
   History,
   Mic,
@@ -46,6 +47,10 @@ import {
   convertToToeicScores,
   getEtsSpeakingLevel,
 } from "@/lib/toeic-bank";
+import {
+  convertReadingPctTo495,
+  TOEIC_READING_PASSAGES,
+} from "@/lib/toeic-reading-bank";
 import { evaluatePronunciationLocal } from "@/lib/pronunciation-engine";
 import { createSpeechRecognition, stopSpeaking } from "@/lib/speech";
 import type { ToeicAttemptRecord, ToeicMockExam } from "@/types/toeic";
@@ -58,11 +63,14 @@ const TOPIC_OPTIONS = [
 ];
 
 export default function ToeicTestPage() {
-  const { state, allExams, addGeneratedExam, recordToeicAttempt } = useLearnerStore();
+  const { state, allExams, addGeneratedExam, recordToeicAttempt, addMistakes } =
+    useLearnerStore();
 
   const [view, setView] = useState<"hub" | "exam" | "result">("hub");
   const [activeExam, setActiveExam] = useState<ToeicMockExam | null>(null);
-  const [examStep, setExamStep] = useState<"listening" | "speaking">("listening");
+  const [examStep, setExamStep] = useState<"listening" | "reading" | "speaking">(
+    "listening"
+  );
   const [examMode, setExamMode] = useState<"practice" | "strict">("practice");
   const [genFormat, setGenFormat] = useState<"mini" | "standard">("mini");
   const [secondsLeft, setSecondsLeft] = useState<number>(720);
@@ -74,6 +82,7 @@ export default function ToeicTestPage() {
   // User answers in current exam
   const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
   const [listeningAnswers, setListeningAnswers] = useState<Record<string, number>>({});
+  const [readingAnswers, setReadingAnswers] = useState<Record<string, number>>({});
   const [speakingTranscripts, setSpeakingTranscripts] = useState<Record<string, string>>({});
   const [recordingTaskId, setRecordingTaskId] = useState<string | null>(null);
   const [micNotices, setMicNotices] = useState<Record<string, string>>({});
@@ -131,6 +140,7 @@ export default function ToeicTestPage() {
     setActiveExam(exam);
     setExamStep("listening");
     setListeningAnswers({});
+    setReadingAnswers({});
     setSpeakingTranscripts({});
     setMicNotices({});
     setSpeakingTaskScores({});
@@ -223,6 +233,19 @@ export default function ToeicTestPage() {
       (totalListeningRight / Math.max(1, activeExam.listeningQuestions.length)) * 100
     );
 
+    const readingQs = activeExam.readingQuestions || [];
+    const hasReading = readingQs.length > 0;
+    const totalReadingRight = readingQs.filter(
+      (q) => readingAnswers[q.id] === q.correctIndex
+    ).length;
+    const readingAccuracyPct = hasReading
+      ? Math.round((totalReadingRight / Math.max(1, readingQs.length)) * 100)
+      : undefined;
+    const readingScore495 =
+      readingAccuracyPct !== undefined
+        ? convertReadingPctTo495(readingAccuracyPct)
+        : undefined;
+
     const taskScoreMap: Record<string, number> = {};
     const taskScoresArr = activeExam.speakingTasks.map((task) => {
       const spoken = (speakingTranscripts[task.id] || "").trim();
@@ -263,6 +286,7 @@ export default function ToeicTestPage() {
     const updatedRoadmap = buildPersonalizedRoadmap({
       sourceLabel: `Thi thử ${activeExam.code}`,
       listening495,
+      reading495: readingScore495 ?? state.roadmap.estimatedReading495,
       speaking200,
       cefr,
       goalType: state.roadmap.goalType,
@@ -270,6 +294,43 @@ export default function ToeicTestPage() {
       weaknesses: weakAreas,
       completedTaskIds: state.completedTaskIds,
     });
+
+    // Save wrong Listening & Reading questions automatically to Mistake Notebook
+    const wrongListening = activeExam.listeningQuestions
+      .filter((q) => listeningAnswers[q.id] !== q.correctIndex)
+      .map((q) => ({
+        id: `exam-${activeExam.code}-${q.id}`,
+        source: `Đề ${activeExam.code}`,
+        skill: "listening" as const,
+        partLabel: q.partLabel,
+        topicTag: q.topic,
+        audioScript: q.audioScript,
+        accent: q.accent,
+        question: q.question,
+        options: q.options,
+        userPickedIndex: listeningAnswers[q.id] ?? null,
+        correctIndex: q.correctIndex,
+        explanationVi: q.explanationVi,
+      }));
+
+    const wrongReading = readingQs
+      .filter((q) => readingAnswers[q.id] !== q.correctIndex)
+      .map((q) => ({
+        id: `exam-${activeExam.code}-${q.id}`,
+        source: `Đề ${activeExam.code}`,
+        skill: "reading" as const,
+        partLabel: q.partLabel,
+        topicTag: q.grammarTag,
+        question: q.question,
+        options: q.options,
+        userPickedIndex: readingAnswers[q.id] ?? null,
+        correctIndex: q.correctIndex,
+        explanationVi: q.explanationVi,
+      }));
+
+    if (wrongListening.length + wrongReading.length > 0) {
+      addMistakes([...wrongListening, ...wrongReading]);
+    }
 
     const now = new Date();
     const takenAt = `${String(now.getDate()).padStart(2, "0")}/${String(
@@ -282,9 +343,13 @@ export default function ToeicTestPage() {
       examTitle: activeExam.title,
       takenAt,
       listeningScore495: listening495,
+      readingScore495,
+      totalLR990:
+        readingScore495 !== undefined ? listening495 + readingScore495 : undefined,
       speakingScore200: speaking200,
       speakingLevel,
       listeningAccuracyPct,
+      readingAccuracyPct,
       speakingAvgPct,
       partBreakdown,
       weakAreas,
@@ -598,9 +663,17 @@ export default function ToeicTestPage() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <Badge
-                          variant={exam.source === "ai-generated" ? "success" : "default"}
+                          variant={
+                            exam.format === "lr990"
+                              ? "warning"
+                              : exam.source === "ai-generated"
+                              ? "success"
+                              : "default"
+                          }
                         >
-                          {exam.source === "ai-generated"
+                          {exam.format === "lr990"
+                            ? "Đề L&R 990 + Speaking"
+                            : exam.source === "ai-generated"
                             ? "AI Mới sinh"
                             : exam.format === "standard"
                             ? "Chuẩn mở rộng Q1–11"
@@ -619,6 +692,11 @@ export default function ToeicTestPage() {
                       <span className="rounded-lg bg-muted px-2.5 py-1 font-medium">
                         {exam.listeningQuestions.length} câu Nghe (Part 1–4)
                       </span>
+                      {exam.readingQuestions && exam.readingQuestions.length > 0 && (
+                        <span className="rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 font-bold">
+                          {exam.readingQuestions.length} câu Đọc (Part 5–7)
+                        </span>
+                      )}
                       <span className="rounded-lg bg-muted px-2.5 py-1 font-medium">
                         {exam.speakingTasks.length} câu Nói AI chấm
                       </span>
@@ -710,13 +788,23 @@ export default function ToeicTestPage() {
                 <Headphones className="h-4 w-4" />
                 Phần 1: Listening ({Object.keys(listeningAnswers).length}/{activeExam.listeningQuestions.length})
               </Button>
+              {activeExam.readingQuestions && activeExam.readingQuestions.length > 0 && (
+                <Button
+                  size="sm"
+                  variant={examStep === "reading" ? "default" : "outline"}
+                  onClick={() => setExamStep("reading")}
+                >
+                  <FileText className="h-4 w-4" />
+                  Phần 2: Reading ({Object.keys(readingAnswers).length}/{activeExam.readingQuestions.length})
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant={examStep === "speaking" ? "default" : "outline"}
                 onClick={() => setExamStep("speaking")}
               >
                 <Mic className="h-4 w-4" />
-                Phần 2: Speaking ({Object.keys(speakingTranscripts).length}/{activeExam.speakingTasks.length})
+                {activeExam.readingQuestions?.length ? "Phần 3" : "Phần 2"}: Speaking ({Object.keys(speakingTranscripts).length}/{activeExam.speakingTasks.length})
               </Button>
             </div>
           </div>
@@ -802,11 +890,107 @@ export default function ToeicTestPage() {
                   onClick={() => {
                     stopSpeaking();
                     setActiveAudioId(null);
-                    setExamStep("speaking");
+                    setExamStep(
+                      activeExam.readingQuestions?.length ? "reading" : "speaking"
+                    );
                   }}
                   className="rounded-full px-8"
                 >
-                  Sang Phần 2: TOEIC Speaking
+                  {activeExam.readingQuestions?.length
+                    ? "Sang Phần 2: TOEIC Reading (Part 5–7)"
+                    : "Sang Phần 2: TOEIC Speaking"}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ) : examStep === "reading" && activeExam.readingQuestions?.length ? (
+            <div className="space-y-4">
+              <Progress
+                value={
+                  (Object.keys(readingAnswers).length /
+                    activeExam.readingQuestions.length) *
+                  100
+                }
+                indicatorClassName="bg-emerald-500"
+              />
+
+              {activeExam.readingQuestions.map((q, idx) => {
+                const passage = q.passageId
+                  ? TOEIC_READING_PASSAGES.find((p) => p.id === q.passageId)
+                  : null;
+                const prevPassageId =
+                  idx > 0 ? activeExam.readingQuestions?.[idx - 1]?.passageId : null;
+                const showPassageHeader = passage && passage.id !== prevPassageId;
+
+                return (
+                  <React.Fragment key={q.id}>
+                    {showPassageHeader && passage && (
+                      <Card className="border-indigo-500/25 bg-indigo-500/[0.03]">
+                        <CardHeader className="pb-2">
+                          <Badge variant="secondary" className="w-fit mb-1">
+                            {passage.passageType}
+                          </Badge>
+                          <CardTitle as="h3" className="text-base">
+                            {passage.title}
+                          </CardTitle>
+                          {passage.subtitle && (
+                            <CardDescription className="text-xs">
+                              {passage.subtitle}
+                            </CardDescription>
+                          )}
+                        </CardHeader>
+                        <CardContent className="text-xs sm:text-sm leading-relaxed whitespace-pre-line text-foreground/95">
+                          {passage.body}
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    <Card>
+                      <CardContent className="p-5 space-y-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="default">Reading Câu {idx + 1}</Badge>
+                          <Badge variant="secondary">{q.partLabel}</Badge>
+                          <Badge variant="warning">{q.grammarTag}</Badge>
+                        </div>
+                        <p className="text-sm font-bold text-foreground">{q.question}</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {q.options.map((opt, oIdx) => {
+                            const selected = readingAnswers[q.id] === oIdx;
+                            return (
+                              <button
+                                type="button"
+                                key={oIdx}
+                                onClick={() =>
+                                  setReadingAnswers((prev) => ({ ...prev, [q.id]: oIdx }))
+                                }
+                                className={cn(
+                                  "min-h-[44px] text-left px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-all",
+                                  selected
+                                    ? "border-primary bg-primary/10 text-primary font-bold"
+                                    : "border-border hover:bg-accent/50"
+                                )}
+                              >
+                                {String.fromCharCode(65 + oIdx)}. {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </React.Fragment>
+                );
+              })}
+
+              <div className="flex flex-wrap justify-between gap-3 pt-2">
+                <Button variant="outline" onClick={() => setExamStep("listening")}>
+                  Quay lại Phần Listening
+                </Button>
+                <Button
+                  size="lg"
+                  onClick={() => setExamStep("speaking")}
+                  className="rounded-full px-8"
+                >
+                  Sang Phần 3: TOEIC Speaking
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>

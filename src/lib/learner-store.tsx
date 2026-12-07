@@ -11,19 +11,24 @@ import {
   buildPersonalizedRoadmap,
   WEEKLY_TOEIC_EXAMS,
 } from "@/lib/toeic-bank";
+import { convertReadingPctTo495 } from "@/lib/toeic-reading-bank";
 import { INITIAL_DASHBOARD_METRICS, VOCAB_PHRASES } from "@/lib/mock-data";
 import type { AccentCode, VocabMasteryStatus } from "@/types";
 import type {
   ActiveRoadmapState,
   LearnerProfileState,
+  MistakeItem,
   PlacementReviewRecord,
   ToeicAttemptRecord,
   ToeicMockExam,
   UserSettings,
 } from "@/types/toeic";
 
-const STORAGE_KEY = "speakflow-learner-profile-v2";
-const LEGACY_STORAGE_KEY = "speakflow-learner-profile-v1";
+const STORAGE_KEY = "speakflow-learner-profile-v3";
+const LEGACY_STORAGE_KEYS = [
+  "speakflow-learner-profile-v2",
+  "speakflow-learner-profile-v1",
+];
 
 function getTodayIso(): string {
   const now = new Date();
@@ -32,17 +37,26 @@ function getTodayIso(): string {
   ).padStart(2, "0")}`;
 }
 
+function getFormattedDate(): string {
+  const now = new Date();
+  return `${String(now.getDate()).padStart(2, "0")}/${String(
+    now.getMonth() + 1
+  ).padStart(2, "0")}/${now.getFullYear()}`;
+}
+
 function createDefaultState(): LearnerProfileState {
   const initialCompleted = ["w1-t1"];
   const defaultRoadmap = buildPersonalizedRoadmap({
     sourceLabel: "Đánh giá ban đầu (B1)",
     listening495: 325,
+    reading495: 310,
     speaking200: 130,
     cefr: "B1 (Intermediate)",
     goalType: "toeic",
     planDays: 30,
     weaknesses: [
       "Part 2: Câu hỏi gián tiếp & tốc độ phản xạ",
+      "Part 5: Phân biệt Giới từ (Despite) và Liên từ (Although)",
       "Phát âm âm cuối /θ/, -s và nối âm tự nhiên",
     ],
     completedTaskIds: initialCompleted,
@@ -66,36 +80,101 @@ function createDefaultState(): LearnerProfileState {
     },
     roadmap: defaultRoadmap,
     completedTaskIds: initialCompleted,
+    completedGrammarIds: ["gram-word-forms"],
+    completedReadingIds: [],
+    mistakes: [
+      {
+        id: "seed-m-1",
+        source: "Luyện tập Part 5 mẫu",
+        skill: "reading",
+        partLabel: "Part 5 • Hoàn thành câu",
+        topicTag: "Giới từ vs. Liên từ",
+        question:
+          "_______ the unexpected shipment delay at customs, our operations team still fulfilled all customer orders on time.",
+        options: ["Although", "Despite", "Because", "Unless"],
+        userPickedIndex: 0,
+        correctIndex: 1,
+        explanationVi:
+          "Sau chỗ trống là cụm danh từ ('the unexpected shipment delay'), không có động từ chia thì → chọn giới từ 'Despite'.",
+        recordedAt: "05/12/2026",
+        resolved: false,
+      },
+      {
+        id: "seed-m-2",
+        source: "Đề TOEIC W48",
+        skill: "listening",
+        partLabel: "Part 2 • Hỏi – Đáp nhanh",
+        topicTag: "Hỗ trợ kỹ thuật",
+        audioScript:
+          "Who is responsible for setting up the video conference link for the Tokyo office? — Actually, Kenji already emailed the invitation this morning.",
+        accent: "en-AU",
+        question: "Điều gì đã xảy ra với đường link họp trực tuyến?",
+        options: [
+          "Kenji đã gửi email lời mời họp từ sáng nay.",
+          "Văn phòng Tokyo chưa phản hồi giờ họp.",
+          "Đường link bị lỗi và cần tạo lại.",
+          "Bộ phận IT sẽ gửi trước giờ họp 10 phút.",
+        ],
+        userPickedIndex: 3,
+        correctIndex: 0,
+        explanationVi:
+          "Câu trả lời gián tiếp chuẩn TOEIC Part 2: 'Kenji already emailed the invitation this morning'.",
+        recordedAt: "05/12/2026",
+        resolved: false,
+      },
+    ],
     toeicHistory: [
       {
         id: "hist-seed-1",
         examCode: "TOEIC-LS-2026-W47",
-        examTitle: "Đề chuẩn TOEIC L&S Tuần 47",
+        examTitle: "Đề chuẩn TOEIC Tuần 47",
         takenAt: "21/11/2026",
         listeningScore495: 295,
+        readingScore495: 280,
+        totalLR990: 575,
         speakingScore200: 110,
         speakingLevel: 5,
         listeningAccuracyPct: 62,
+        readingAccuracyPct: 58,
         speakingAvgPct: 68,
-        partBreakdown: { part1: 75, part2: 50, part3: 60, part4: 60 },
-        weakAreas: ["Part 2 Hỏi–Đáp nhanh", "Độ trôi chảy khi trả lời tình huống"],
+        partBreakdown: {
+          part1: 75,
+          part2: 50,
+          part3: 60,
+          part4: 60,
+          part5: 60,
+          part6: 50,
+          part7: 60,
+        },
+        weakAreas: ["Part 2 Hỏi–Đáp nhanh", "Part 5 Giới từ & Liên từ"],
         recommendedDirection:
-          "Tập trung Shadowing câu ngắn và luyện Describe a Picture.",
+          "Tập trung Shadowing câu ngắn, ôn ngữ pháp Part 5 và luyện Describe a Picture.",
       },
       {
         id: "hist-seed-2",
         examCode: "TOEIC-LS-2026-W48",
-        examTitle: "Đề chuẩn TOEIC L&S Tuần 48",
+        examTitle: "Đề chuẩn TOEIC Tuần 48",
         takenAt: "28/11/2026",
         listeningScore495: 325,
+        readingScore495: 310,
+        totalLR990: 635,
         speakingScore200: 130,
         speakingLevel: 6,
         listeningAccuracyPct: 75,
+        readingAccuracyPct: 68,
         speakingAvgPct: 76,
-        partBreakdown: { part1: 100, part2: 50, part3: 75, part4: 75 },
-        weakAreas: ["Part 2 Hỏi–Đáp nhanh", "Trọng âm từ dài công sở"],
+        partBreakdown: {
+          part1: 100,
+          part2: 50,
+          part3: 75,
+          part4: 75,
+          part5: 75,
+          part6: 63,
+          part7: 67,
+        },
+        weakAreas: ["Part 2 Hỏi–Đáp nhanh", "Part 6 Điền câu ngữ cảnh"],
         recommendedDirection:
-          "Tiếp tục tăng tốc độ nghe 1.0x–1.15x và luyện AI Role-play.",
+          "Tiếp tục tăng tốc độ nghe 1.0x–1.15x, luyện Reading Part 6–7 và AI Role-play.",
       },
     ],
     customExams: [],
@@ -105,7 +184,7 @@ function createDefaultState(): LearnerProfileState {
       "v-3": "learning",
     },
     lastPlacementReview: null,
-    lastAutoSyncAt: "05/12/2026 • Đã đồng bộ đề tuần mới nhất",
+    lastAutoSyncAt: "07/12/2026 • Đã đồng bộ kho đề L&R 990 + Speaking 200",
     dashboardScores: INITIAL_DASHBOARD_METRICS.scores,
   };
 }
@@ -120,13 +199,29 @@ function hydrateState(rawParsed: Partial<LearnerProfileState>): LearnerProfileSt
       )
     : base.completedTaskIds;
 
+  const mergedRoadmap: ActiveRoadmapState = {
+    ...base.roadmap,
+    ...(rawParsed.roadmap || {}),
+    estimatedReading495:
+      rawParsed.roadmap?.estimatedReading495 ?? base.roadmap.estimatedReading495,
+    targetReading495:
+      rawParsed.roadmap?.targetReading495 ?? base.roadmap.targetReading495,
+  };
+
   return {
     ...base,
     ...rawParsed,
     profile: { ...base.profile, ...(rawParsed.profile || {}) },
     stats: { ...base.stats, ...(rawParsed.stats || {}) },
-    roadmap: rawParsed.roadmap || base.roadmap,
+    roadmap: mergedRoadmap,
     completedTaskIds: completedIds,
+    completedGrammarIds: Array.isArray(rawParsed.completedGrammarIds)
+      ? rawParsed.completedGrammarIds
+      : base.completedGrammarIds,
+    completedReadingIds: Array.isArray(rawParsed.completedReadingIds)
+      ? rawParsed.completedReadingIds
+      : base.completedReadingIds,
+    mistakes: Array.isArray(rawParsed.mistakes) ? rawParsed.mistakes : base.mistakes,
     toeicHistory: Array.isArray(rawParsed.toeicHistory)
       ? rawParsed.toeicHistory
       : base.toeicHistory,
@@ -164,10 +259,22 @@ interface LearnerStoreContextValue {
     fluencyScore?: number;
     listeningScore?: number;
   }) => void;
+  recordReadingSession: (params: {
+    accuracyPct: number;
+    answeredIds: string[];
+    xp?: number;
+  }) => void;
+  completeGrammarLesson: (lessonId: string) => void;
+  addMistakes: (
+    items: Omit<MistakeItem, "recordedAt" | "resolved">[]
+  ) => void;
+  resolveMistake: (mistakeId: string) => void;
+  clearResolvedMistakes: () => void;
   setVocabMastery: (vocabId: string, status: VocabMasteryStatus) => void;
   updateProfile: (
     patch: Partial<UserSettings> & {
       targetListening495?: number;
+      targetReading495?: number;
       targetSpeaking200?: number;
     }
   ) => void;
@@ -188,9 +295,13 @@ export function LearnerStoreProvider({
 
   useEffect(() => {
     try {
-      const raw =
-        window.localStorage.getItem(STORAGE_KEY) ||
-        window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      let raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        for (const legacy of LEGACY_STORAGE_KEYS) {
+          raw = window.localStorage.getItem(legacy);
+          if (raw) break;
+        }
+      }
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<LearnerProfileState>;
         if (parsed && parsed.roadmap) {
@@ -209,7 +320,7 @@ export function LearnerStoreProvider({
           const parsed = JSON.parse(e.newValue) as Partial<LearnerProfileState>;
           setState(hydrateState(parsed));
         } catch {
-          // ignore invalid external payload
+          // ignore
         }
       }
     };
@@ -265,7 +376,14 @@ export function LearnerStoreProvider({
 
         return {
           ...prev,
-          roadmap: { ...roadmap, weeks: syncedWeeks },
+          roadmap: {
+            ...roadmap,
+            estimatedReading495:
+              roadmap.estimatedReading495 ?? prev.roadmap.estimatedReading495,
+            targetReading495:
+              roadmap.targetReading495 ?? prev.roadmap.targetReading495,
+            weeks: syncedWeeks,
+          },
           lastPlacementReview: placementReview ?? prev.lastPlacementReview,
           stats: {
             ...prev.stats,
@@ -333,6 +451,7 @@ export function LearnerStoreProvider({
         const rebuilt = buildPersonalizedRoadmap({
           sourceLabel: prev.roadmap.sourceLabel,
           listening495: prev.roadmap.estimatedListening495,
+          reading495: prev.roadmap.estimatedReading495,
           speaking200: prev.roadmap.estimatedSpeaking200,
           cefr: prev.roadmap.currentCefr,
           goalType: prev.roadmap.goalType,
@@ -342,6 +461,7 @@ export function LearnerStoreProvider({
         });
         rebuilt.currentDay = prev.roadmap.currentDay;
         rebuilt.targetListening495 = prev.roadmap.targetListening495;
+        rebuilt.targetReading495 = prev.roadmap.targetReading495;
         rebuilt.targetSpeaking200 = prev.roadmap.targetSpeaking200;
         return { ...prev, roadmap: rebuilt };
       });
@@ -354,9 +474,7 @@ export function LearnerStoreProvider({
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(
         now.getMinutes()
-      ).padStart(2, "0")} • ${String(now.getDate()).padStart(2, "0")}/${String(
-        now.getMonth() + 1
-      ).padStart(2, "0")}/${now.getFullYear()}`;
+      ).padStart(2, "0")} • ${getFormattedDate()}`;
       persist((prev) => ({
         ...prev,
         customExams: [exam, ...prev.customExams].slice(0, 10),
@@ -399,7 +517,13 @@ export function LearnerStoreProvider({
         return {
           ...prev,
           toeicHistory: [...prev.toeicHistory, attempt],
-          roadmap: { ...updatedRoadmap, weeks: syncedWeeks },
+          roadmap: {
+            ...updatedRoadmap,
+            estimatedReading495:
+              attempt.readingScore495 ?? prev.roadmap.estimatedReading495,
+            targetReading495: prev.roadmap.targetReading495,
+            weeks: syncedWeeks,
+          },
           stats: {
             ...prev.stats,
             xpPoints: prev.stats.xpPoints + 120,
@@ -477,6 +601,101 @@ export function LearnerStoreProvider({
     [persist]
   );
 
+  const recordReadingSession = useCallback(
+    (params: { accuracyPct: number; answeredIds: string[]; xp?: number }) => {
+      persist((prev) => {
+        const reading495 = convertReadingPctTo495(params.accuracyPct);
+        const mergedIds = Array.from(
+          new Set([...prev.completedReadingIds, ...params.answeredIds])
+        );
+        return {
+          ...prev,
+          completedReadingIds: mergedIds,
+          roadmap: {
+            ...prev.roadmap,
+            estimatedReading495: reading495,
+          },
+          stats: {
+            ...prev.stats,
+            xpPoints: prev.stats.xpPoints + (params.xp ?? 60),
+            lastActiveDate: getTodayIso(),
+          },
+        };
+      });
+    },
+    [persist]
+  );
+
+  const completeGrammarLesson = useCallback(
+    (lessonId: string) => {
+      persist((prev) => {
+        const already = prev.completedGrammarIds.includes(lessonId);
+        return {
+          ...prev,
+          completedGrammarIds: already
+            ? prev.completedGrammarIds
+            : [...prev.completedGrammarIds, lessonId],
+          stats: {
+            ...prev.stats,
+            xpPoints: prev.stats.xpPoints + (already ? 0 : 30),
+            lastActiveDate: getTodayIso(),
+          },
+        };
+      });
+    },
+    [persist]
+  );
+
+  const addMistakes = useCallback(
+    (items: Omit<MistakeItem, "recordedAt" | "resolved">[]) => {
+      if (!items.length) return;
+      const dateStr = getFormattedDate();
+      persist((prev) => {
+        const map = new Map<string, MistakeItem>();
+        prev.mistakes.forEach((m) => map.set(m.id, m));
+        items.forEach((item) => {
+          map.set(item.id, {
+            ...item,
+            recordedAt: dateStr,
+            resolved: false,
+          });
+        });
+        return {
+          ...prev,
+          mistakes: Array.from(map.values()).slice(0, 100),
+        };
+      });
+    },
+    [persist]
+  );
+
+  const resolveMistake = useCallback(
+    (mistakeId: string) => {
+      persist((prev) => {
+        const target = prev.mistakes.find((m) => m.id === mistakeId);
+        const wasResolved = target?.resolved ?? false;
+        return {
+          ...prev,
+          mistakes: prev.mistakes.map((m) =>
+            m.id === mistakeId ? { ...m, resolved: true } : m
+          ),
+          stats: {
+            ...prev.stats,
+            xpPoints: prev.stats.xpPoints + (wasResolved ? 0 : 15),
+          },
+        };
+      });
+    },
+    [persist]
+  );
+
+  const clearResolvedMistakes = useCallback(() => {
+    persist((prev) => ({
+      ...prev,
+      mistakes: prev.mistakes.filter((m) => !m.resolved),
+    }));
+  }, [persist]);
+
   const setVocabMastery = useCallback(
     (vocabId: string, status: VocabMasteryStatus) => {
       persist((prev) => {
@@ -521,6 +740,7 @@ export function LearnerStoreProvider({
     (
       patch: Partial<UserSettings> & {
         targetListening495?: number;
+        targetReading495?: number;
         targetSpeaking200?: number;
       }
     ) => {
@@ -540,6 +760,8 @@ export function LearnerStoreProvider({
           ...prev.roadmap,
           targetListening495:
             patch.targetListening495 ?? prev.roadmap.targetListening495,
+          targetReading495:
+            patch.targetReading495 ?? prev.roadmap.targetReading495,
           targetSpeaking200:
             patch.targetSpeaking200 ?? prev.roadmap.targetSpeaking200,
         },
@@ -552,28 +774,25 @@ export function LearnerStoreProvider({
     return JSON.stringify(state, null, 2);
   }, [state]);
 
-  const importProfileJson = useCallback(
-    (raw: string): boolean => {
-      try {
-        const parsed = JSON.parse(raw) as Partial<LearnerProfileState>;
-        if (!parsed || !parsed.roadmap) return false;
-        const next = hydrateState(parsed);
-        setState(next);
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    []
-  );
+  const importProfileJson = useCallback((raw: string): boolean => {
+    try {
+      const parsed = JSON.parse(raw) as Partial<LearnerProfileState>;
+      if (!parsed || !parsed.roadmap) return false;
+      const next = hydrateState(parsed);
+      setState(next);
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
 
   const resetProgress = useCallback(() => {
     const fresh = createDefaultState();
     setState(fresh);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+      LEGACY_STORAGE_KEYS.forEach((k) => window.localStorage.removeItem(k));
     } catch {
       // ignore
     }
@@ -593,6 +812,11 @@ export function LearnerStoreProvider({
         addGeneratedExam,
         recordToeicAttempt,
         recordPracticeActivity,
+        recordReadingSession,
+        completeGrammarLesson,
+        addMistakes,
+        resolveMistake,
+        clearResolvedMistakes,
         setVocabMastery,
         updateProfile,
         exportProfileJson,
